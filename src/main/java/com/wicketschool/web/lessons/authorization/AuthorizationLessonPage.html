@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:extend>
+
+    <p><strong>Authentication</strong> answers "who are you?"; <strong>authorization</strong> answers "what may you do?".
+        In Wicket, an <code>IAuthorizationStrategy</code> is asked before a component is <em>instantiated</em> and before
+        it is <em>rendered</em> or <em>enabled</em>. <code>AuthenticatedWebApplication</code> installs a strategy that
+        checks the roles of <code>SchoolSession.getRoles()</code> against annotations and metadata.</p>
+
+    <section class="lesson-section">
+        <h2><span class="step">1</span> What you may do right now</h2>
+        <div class="card demo">
+            <div class="card-header"><i class="bi bi-play-circle"></i> Live demo - sign in as <code>student</code> or
+                <code>admin</code> and come back</div>
+            <div class="card-body p-0">
+                <table class="table mb-0">
+                    <tbody>
+                    <tr><th class="w-50">You are</th><td wicket:id="status">anonymous</td></tr>
+                    <tr><th>Role USER</th><td wicket:id="hasUser">no</td></tr>
+                    <tr><th>Role ADMIN</th><td wicket:id="hasAdmin">no</td></tr>
+                    <tr><th>Opening the member area (<code>@AuthorizeInstantiation(Roles.USER)</code>)</th><td wicket:id="memberOutcome">?</td></tr>
+                    <tr><th>Opening the admin page (<code>@AuthorizeInstantiation(Roles.ADMIN)</code>)</th><td wicket:id="adminOutcome">?</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">2</span> Protecting whole pages</h2>
+        <p>Annotate the page class. Wicket checks the annotation <em>before</em> the constructor runs, so no code of a
+            forbidden page is ever executed.</p>
+        <pre class="code"><code>@AuthorizeInstantiation(Roles.USER)
+public class MemberDashboardPage extends BasePage { ... }
+
+@AuthorizeInstantiation(Roles.ADMIN)
+public class AdminPage extends BasePage { ... }</code></pre>
+        <ul>
+            <li><strong>Anonymous visitor</strong> &rarr; redirected to the sign-in page, and back after signing in.</li>
+            <li><strong>Signed in, but without the role</strong> &rarr; the <em>Access denied</em> page (HTTP 403),
+                configured with <code>getApplicationSettings().setAccessDeniedPage(...)</code>.</li>
+        </ul>
+        <div class="d-flex flex-wrap gap-2">
+            <a wicket:id="memberPage" class="btn btn-outline-primary"><i class="bi bi-person-badge"></i> Member area (USER)</a>
+            <a wicket:id="filesPage" class="btn btn-outline-primary"><i class="bi bi-cloud-arrow-up"></i> File upload (USER)</a>
+            <a wicket:id="adminPage" class="btn btn-outline-danger"><i class="bi bi-gear"></i> Admin page (ADMIN)</a>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">3</span> Protecting single components</h2>
+        <p>Two ways to restrict the <code>RENDER</code> (is it shown?) and <code>ENABLE</code> (can it be used?) actions
+            of a component:</p>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <h3 class="h6">With an annotation on the component class</h3>
+                <pre class="code"><code>@AuthorizeAction(action = Action.RENDER, roles = Roles.ADMIN)
+public class AdminOnlyPanel extends Panel { ... }</code></pre>
+                <div class="card demo">
+                    <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+                    <div class="card-body">
+                        <div wicket:id="adminOnly"></div>
+                        <p class="small text-body-secondary mb-0 mt-2">Not an admin? Then there is nothing above this line -
+                            the panel was not rendered at all.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h3 class="h6">With metadata on one instance</h3>
+                <pre class="code"><code>MetaDataRoleAuthorizationStrategy.authorize(
+        membersButton, Component.ENABLE, Roles.USER);</code></pre>
+                <div class="card demo">
+                    <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+                    <div class="card-body">
+                        <a wicket:id="membersButton" class="btn btn-success">Members-only button</a>
+                        <p class="small text-body-secondary mb-0 mt-2">Anonymous visitors see this button disabled (no
+                            <code>href</code>), and even a forged request could not trigger <code>onClick()</code>.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">4</span> Programmatic checks</h2>
+        <p>For anything the annotations cannot express, ask the session in <code>onConfigure()</code>:</p>
+        <pre class="code"><code>@Override
+protected void onConfigure() {
+    super.onConfigure();
+    setVisible(SchoolSession.get().hasRole(Roles.ADMIN));
+}</code></pre>
+        <p class="alert alert-info" wicket:id="adminHint">Admin hint</p>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">5</span> Defense in depth</h2>
+        <div class="callout callout-security">
+            <ul class="mb-0">
+                <li><strong>Hiding is not protecting.</strong> UI checks improve usability; the services must enforce the
+                    rules as well. <code>FileStorageService</code> scopes every query to the owner's id, whatever the UI
+                    sends.</li>
+                <li><strong>Wicket's listener URLs help.</strong> A <code>Link</code> URL like <code>?5-1.-files-0-delete</code>
+                    refers to a component of <em>your</em> page instance in <em>your</em> session. Unlike
+                    <code>/delete?id=42</code>, it cannot be edited to target somebody else's data.</li>
+                <li><strong>Roles live in the session.</strong> Role changes take effect at the next sign-in, unless you
+                    refresh the session yourself (see <code>SchoolSession.refresh()</code>).</li>
+            </ul>
+        </div>
+    </section>
+
+</wicket:extend>
+</body>
+</html>

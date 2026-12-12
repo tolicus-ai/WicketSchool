@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:panel>
+    <nav aria-label="Pagination">
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item"><a wicket:id="first" class="page-link" aria-label="First page">&laquo;</a></li>
+            <li class="page-item"><a wicket:id="prev" class="page-link" aria-label="Previous page">&lsaquo;</a></li>
+            <li wicket:id="navigation" class="page-item">
+                <a wicket:id="pageLink" class="page-link" href="#"><span wicket:id="pageNumber">1</span></a>
+            </li>
+            <li class="page-item"><a wicket:id="next" class="page-link" aria-label="Next page">&rsaquo;</a></li>
+            <li class="page-item"><a wicket:id="last" class="page-link" aria-label="Last page">&raquo;</a></li>
+        </ul>
+    </nav>
+</wicket:panel>
+</body>
+</html>

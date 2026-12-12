@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:extend>
+
+    <p>Because Wicket pages are plain Java objects, they can be tested like plain Java objects: no browser, no running
+        server, just JUnit. This project has two kinds of tests in <code>src/test/java</code> - run them all with
+        <code>mvnw test</code>.</p>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card h-100 border-0 shadow-sm"><div class="card-body">
+                <h2 class="h6"><i class="bi bi-gear-wide-connected text-primary"></i> Service tests (JUnit 5 + Spring)</h2>
+                <p class="small mb-0">Repositories, services and the password hasher, tested against a real SQLite
+                    database in <code>target/</code>. Each test runs in a transaction that is rolled back afterwards.</p>
+            </div></div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100 border-0 shadow-sm"><div class="card-body">
+                <h2 class="h6"><i class="bi bi-window text-primary"></i> Page tests (WicketTester)</h2>
+                <p class="small mb-0">Every page of the site - all <span wicket:id="lessonCount">12</span> lessons, the auth
+                    pages, the member and admin areas - is rendered, clicked and submitted in a simulated servlet
+                    environment.</p>
+            </div></div>
+        </div>
+    </div>
+
+    <section class="lesson-section">
+        <h2><span class="step">1</span> Setting up WicketTester with Spring</h2>
+        <p>The tests start the real Spring configuration (<code>AppConfig</code>) with Spring's TestContext framework and
+            point it at a test database. The context is cached and shared by all test classes. Each test gets a fresh
+            <code>WicketTester</code>, created with the <code>WicketApplication(ApplicationContext)</code> constructor:</p>
+        <pre class="code"><code>@SpringJUnitConfig(AppConfig.class)
+@TestPropertySource(properties = {
+        "school.db.file=target/test-data/wicket-school-test.db",
+        "school.db.schema=create-drop",
+        "school.security.pbkdf2.iterations=1000"})
+public abstract class AbstractWicketTest {
+
+    @Autowired
+    private ApplicationContext springContext;
+
+    protected WicketTester tester;
+
+    @BeforeEach
+    void createTester() {
+        tester = new WicketTester(new WicketApplication(springContext));
+    }
+
+    @AfterEach
+    void destroyTester() {
+        tester.destroy();
+    }
+}</code></pre>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">2</span> Rendering pages and checking components</h2>
+        <pre class="code"><code>@Test
+void rendersTheCounter() {
+    tester.startPage(ComponentsPage.class);
+    tester.assertRenderedPage(ComponentsPage.class);
+    tester.assertLabel("clicks", "0");
+
+    tester.clickLink("increment");          // calls Link.onClick() on the server
+    tester.assertLabel("clicks", "1");
+}</code></pre>
+        <p>Components are addressed by their <strong>path</strong>: the wicket:ids from the page down to the component,
+            separated by colons, e.g. <code>"form:name"</code>, or <code>"table:body:rows:1:cells:2:cell"</code>
+            for a cell in a <code>DataTable</code>. If you are unsure, <code>tester.debugComponentTrees()</code>
+            prints the whole tree.</p>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">3</span> Forms with FormTester</h2>
+        <pre class="code"><code>@Test
+void rejectsAnInvalidEmailAddress() {
+    tester.startPage(FormsPage.class);
+    FormTester form = tester.newFormTester("form");
+    form.setValue("name", "Ada");
+    form.setValue("email", "not-an-address");
+    form.select("topic", 0);
+    form.submit();
+
+    tester.assertErrorMessages("The value of 'E-mail' is not a valid email address.", ...);
+    tester.assertComponent("form:email", EmailTextField.class);
+}</code></pre>
+        <p><code>assertNoErrorMessage()</code>, <code>assertErrorMessages(...)</code> and
+            <code>assertInfoMessages(...)</code> check the feedback messages; <code>form.setFile(...)</code> even
+            simulates file uploads.</p>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">4</span> AJAX</h2>
+        <pre class="code"><code>tester.clickLink("increment", true);                    // true = as an AJAX request
+tester.assertComponentOnAjaxResponse("counter");         // was it re-rendered?
+
+FormTester search = tester.newFormTester("searchForm");
+search.setValue("query", "model");
+tester.executeAjaxEvent("searchForm:query", "input");    // fire the behavior's event</code></pre>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">5</span> Security</h2>
+        <pre class="code"><code>@Test
+void anonymousVisitorsAreSentToTheLoginPage() {
+    tester.startPage(AdminPage.class);
+    tester.assertRenderedPage(LoginPage.class);
+}
+
+@Test
+void membersWithoutTheAdminRoleAreDenied() {
+    signIn("student", "student123");
+    tester.startPage(AdminPage.class);
+    tester.assertRenderedPage(AccessDeniedPage.class);
+}</code></pre>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">6</span> A safety net for serialization</h2>
+        <p>One test renders every page and then serializes it with Java serialization, exactly as Wicket does when it
+            stores pages. If someone puts an entity or a Spring bean into a page by mistake, the build fails - long before
+            the problem would appear in production as a broken session or a <code>NotSerializableException</code>.</p>
+        <pre class="code"><code>@ParameterizedTest
+@MethodSource("publicPages")
+void everyPageIsSerializable(Class&lt;? extends Page&gt; pageClass) {
+    Page page = tester.startPage(pageClass);
+    assertThat(WicketObjects.cloneObject(page)).isNotNull();
+}</code></pre>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">7</span> Testing services</h2>
+        <pre class="code"><code>@SchoolSpringTest
+@Transactional   // rolled back after each test
+class UserServiceTest {
+
+    @Autowired
+    private UserService userService;
+
+    @Test
+    void registeredUsersCanSignIn() {
+        userService.register("grace", "Grace", "grace@example.com", "secret-123");
+        assertThat(userService.authenticate("grace", "secret-123")).isPresent();
+        assertThat(userService.authenticate("grace", "wrong")).isEmpty();
+    }
+}</code></pre>
+        <div class="callout callout-tip">
+            <p>Password hashing is deliberately slow (600,000 iterations). The tests lower the iteration count with a
+                property, so the suite stays fast - the algorithm is the same.</p>
+        </div>
+    </section>
+
+</wicket:extend>
+</body>
+</html>

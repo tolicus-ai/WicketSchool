@@ -1,0 +1,17 @@
+# Maven
+target/
+
+# Runtime data created by the application (SQLite database, uploaded files)
+data/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db

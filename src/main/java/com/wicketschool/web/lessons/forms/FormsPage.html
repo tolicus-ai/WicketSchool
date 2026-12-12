@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:extend>
+
+    <section class="lesson-section">
+        <h2><span class="step">1</span> The contact form</h2>
+        <p>Try it: submit the empty form, enter an invalid e-mail address, use the word "spam", or choose
+            <em>Bug report</em> with a short message. Every error appears right below its field. A valid message is
+            saved to SQLite - administrators can read it on the admin page. Messages stored so far:
+            <strong wicket:id="messageCount">0</strong>.</p>
+
+        <div class="card demo">
+            <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+            <div class="card-body">
+                <!-- novalidate: let Wicket (server side) do the validation, so you can see it working -->
+                <form wicket:id="form" novalidate>
+                    <div wicket:id="formFeedback"></div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="cf-name" class="form-label">Name *</label>
+                            <input wicket:id="name" id="cf-name" type="text" class="form-control">
+                            <div wicket:id="nameFeedback"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="cf-email" class="form-label">E-mail *</label>
+                            <input wicket:id="email" id="cf-email" type="email" class="form-control">
+                            <div wicket:id="emailFeedback"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="cf-topic" class="form-label">Topic *</label>
+                            <select wicket:id="topic" id="cf-topic" class="form-select"></select>
+                            <div wicket:id="topicFeedback"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="cf-age" class="form-label">Age <span class="text-body-secondary small">(optional, 12-120)</span></label>
+                            <input wicket:id="age" id="cf-age" type="number" class="form-control">
+                            <div wicket:id="ageFeedback"></div>
+                        </div>
+                        <div class="col-12">
+                            <span class="form-label d-block">Your Wicket experience *</span>
+                            <div wicket:id="experience">
+                                <div class="form-check form-check-inline" wicket:id="levels">
+                                    <input wicket:id="radio" type="radio" class="form-check-input">
+                                    <label wicket:id="label" class="form-check-label"><span wicket:id="text">Level</span></label>
+                                </div>
+                            </div>
+                            <div wicket:id="experienceFeedback"></div>
+                        </div>
+                        <div class="col-12">
+                            <label for="cf-message" class="form-label">Message *</label>
+                            <textarea wicket:id="message" id="cf-message" class="form-control" rows="4"></textarea>
+                            <div wicket:id="messageFeedback"></div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input wicket:id="newsletter" id="cf-newsletter" type="checkbox" class="form-check-input">
+                                <label for="cf-newsletter" class="form-check-label">Send me the Wicket School newsletter</label>
+                            </div>
+                            <div class="form-check">
+                                <input wicket:id="acceptTerms" id="cf-terms" type="checkbox" class="form-check-input">
+                                <label for="cf-terms" class="form-check-label">I accept that my message is stored in the database *</label>
+                                <div wicket:id="acceptTermsFeedback"></div>
+                            </div>
+                        </div>
+                        <div class="col-12 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Send message</button>
+                            <button wicket:id="reset" type="submit" class="btn btn-outline-secondary">Reset</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">2</span> Binding fields to a bean</h2>
+        <p>The form's model is a <code>CompoundPropertyModel</code> wrapping a <code>ContactForm</code> bean. Each form
+            component created without a model is bound to the bean property with the same name as its id - so
+            <code>new TextField&lt;&gt;("name")</code> reads <code>getName()</code> and, after a valid submit, calls
+            <code>setName()</code>.</p>
+        <pre class="code"><code>Form&lt;ContactForm&gt; form = new Form&lt;&gt;("form", new CompoundPropertyModel&lt;&gt;(new ContactForm())) {
+    @Override
+    protected void onSubmit() {
+        contactService.submit(getModelObject().toSubmission());
+        success(getString("form.sent", getModel()));
+    }
+};
+TextField&lt;String&gt; name = new TextField&lt;&gt;("name");
+DropDownChoice&lt;ContactTopic&gt; topic = new DropDownChoice&lt;&gt;("topic",
+        List.of(ContactTopic.values()), new EnumChoiceRenderer&lt;&gt;(this));
+NumberTextField&lt;Integer&gt; age = new NumberTextField&lt;&gt;("age", Integer.class);</code></pre>
+        <p>Form components <strong>convert</strong> the submitted text to the model type: the number field produces an
+            <code>Integer</code>, the select an enum constant, the checkbox a <code>Boolean</code>. If conversion fails
+            (letters in the age field), you get a conversion error instead of an exception.</p>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">3</span> How Wicket processes a submit</h2>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <ol>
+                    <li><strong>Required check</strong> - <code>setRequired(true)</code></li>
+                    <li><strong>Conversion</strong> - text to <code>Integer</code>, enum, ...</li>
+                    <li><strong>Validation</strong> - validators of each component</li>
+                    <li><strong>Form validators</strong> - rules spanning several fields</li>
+                    <li><strong>Model update</strong> - values written to the bean</li>
+                    <li><strong><code>onSubmit()</code></strong> of the button, then of the form</li>
+                </ol>
+                <p class="small">If any of steps 1-4 fails, the model is <em>not</em> touched and <code>onError()</code> is
+                    called instead. The user's input is kept and shown again.</p>
+            </div>
+            <div class="col-md-6">
+                <div class="callout callout-tip mt-0">
+                    <p><strong>Skipping validation:</strong> the <em>Reset</em> button calls
+                        <code>setDefaultFormProcessing(false)</code>. Its <code>onSubmit()</code> runs without steps 1-5 -
+                        perfect for "Cancel" or "Reset" buttons.</p>
+                </div>
+                <div class="callout">
+                    <p><strong>Client-side validation</strong> (HTML5 <code>required</code>, <code>type="email"</code>)
+                        is a nice usability bonus, but it can be bypassed. The server-side validation shown here is
+                        what actually protects your data. This form sets <code>novalidate</code> so you can watch it.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">4</span> Validators: built-in, custom, lambda, form-level</h2>
+        <pre class="code"><code>name.setRequired(true).add(StringValidator.lengthBetween(2, 60));       // built-in
+age.setMinimum(12).setMaximum(120);                                    // adds a RangeValidator
+message.add(new ForbiddenWordsValidator("spam", "casino"));             // custom class
+acceptTerms.add(validatable -&gt; {                                       // lambda
+    if (!Boolean.TRUE.equals(validatable.getValue())) {
+        validatable.error(new ValidationError().addKey("acceptTerms.required"));
+    }
+});
+form.add(new BugReportDetailValidator(topic, message));                 // form-level</code></pre>
+        <p>Error messages are never hard-coded. Each validator reports a <em>key</em>, and Wicket looks it up in
+            <code>.properties</code> files - first next to the page, then next to the application class. Variables like
+            <code>${label}</code>, <code>${minimum}</code> or our own <code>${word}</code> are filled in automatically:</p>
+        <pre class="code"><code># FormsPage.properties
+# the label used in messages about this field
+form.name=Name
+# a message for one validator of one field
+form.name.Required=Please tell us your name.
+# the message of our custom validator, for every field of this page
+ForbiddenWordsValidator=Please do not use the word '${word}' in your ${label}.</code></pre>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">5</span> Showing feedback the Bootstrap way</h2>
+        <ul>
+            <li><code>InlineFeedbackPanel</code> (a <code>ComponentFeedbackPanel</code>) shows the messages of a single
+                field right below it, styled as Bootstrap's <code>invalid-feedback</code>.</li>
+            <li><code>ValidationCssBehavior.addTo(form)</code> adds the <code>is-invalid</code> class to every invalid
+                field, which paints it red.</li>
+            <li>A form-level <code>BootstrapFeedbackPanel</code> displays all other messages (like the "Thank you").
+                A filter keeps field errors out of it, so nothing is shown twice:</li>
+        </ul>
+        <pre class="code"><code>form.add(new BootstrapFeedbackPanel("formFeedback", form)
+        .setFilter(message -&gt; !(message.getReporter() instanceof FormComponent)));</code></pre>
+    </section>
+
+</wicket:extend>
+</body>
+</html>

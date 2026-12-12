@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:extend>
+
+    <section class="lesson-section">
+        <h2><span class="step">1</span> Markup inheritance: one layout for all pages</h2>
+        <p>Every page of this site shares the same navigation bar, feedback area and footer - yet none of them repeats
+            that markup. <code>BasePage.html</code> contains the complete HTML document with a
+            <code>&lt;wicket:child/&gt;</code> placeholder. A subclass provides only its own content between
+            <code>&lt;wicket:extend&gt;</code> tags, and Wicket merges the two. It works over several levels:
+            this page is <code>LayoutPage &rarr; LessonPage &rarr; BasePage</code>.</p>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <pre class="code h-100"><code>&lt;!-- BasePage.html --&gt;
+&lt;html&gt;
+&lt;body&gt;
+  &lt;header wicket:id="navbar"&gt;&lt;/header&gt;
+  &lt;main&gt;
+    &lt;wicket:child/&gt;
+  &lt;/main&gt;
+  &lt;footer&gt;...&lt;/footer&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+            </div>
+            <div class="col-md-6">
+                <pre class="code h-100"><code>&lt;!-- LayoutPage.html --&gt;
+&lt;wicket:extend&gt;
+  &lt;h2&gt;Only the content
+      of this page&lt;/h2&gt;
+&lt;/wicket:extend&gt;
+
+// LayoutPage.java
+public class LayoutPage extends LessonPage { }</code></pre>
+            </div>
+        </div>
+        <p>The Java side mirrors the markup: <code>BasePage</code> adds the navigation bar in its
+            <code>onInitialize()</code>, so every subclass gets it for free.</p>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">2</span> Panels: reusable components with their own markup</h2>
+        <p>A <code>Panel</code> is a component with its own HTML file. Its markup is written between
+            <code>&lt;wicket:panel&gt;</code> tags - everything outside of them is ignored, which lets you preview the
+            file in a browser. Below, the same <code>InfoCardPanel</code> is used three times with different models.</p>
+        <pre class="code"><code>add(new InfoCardPanel("panel1", "bi-filetype-java", Model.of("Java"), Model.of("Behavior lives in ...")));
+
+&lt;!-- in the page --&gt;                         &lt;!-- InfoCardPanel.html --&gt;
+&lt;div wicket:id="panel1"&gt;&lt;/div&gt;               &lt;wicket:panel&gt; &lt;div class="card"&gt;...&lt;/div&gt; &lt;/wicket:panel&gt;</code></pre>
+        <div class="card demo">
+            <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4" wicket:id="panel1"></div>
+                    <div class="col-md-4" wicket:id="panel2"></div>
+                    <div class="col-md-4" wicket:id="panel3"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">3</span> Fragments: alternative markup chosen at runtime</h2>
+        <p>A <code>Fragment</code> is like a panel whose markup is defined <em>inline</em> in the parent's HTML with
+            <code>&lt;wicket:fragment&gt;</code>. It is ideal for small variations, such as a compact and a detailed view
+            of the same data. Swapping fragments is a matter of <code>replace()</code>-ing a component.</p>
+        <pre class="code"><code>String markupId = detailedView ? "detailedFragment" : "compactFragment";
+Fragment fragment = new Fragment("profile", markupId, this);   // this = the markup provider
+fragment.add(new Label("name", "Ada Lovelace"));
+
+&lt;wicket:fragment wicket:id="compactFragment"&gt; &lt;span wicket:id="name"&gt;&lt;/span&gt; &lt;/wicket:fragment&gt;</code></pre>
+        <div class="card demo">
+            <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+            <div class="card-body">
+                <div wicket:id="profile"></div>
+                <a wicket:id="toggleView" class="btn btn-sm btn-outline-primary mt-3">Toggle</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">4</span> Borders: decorate any content</h2>
+        <p>A <code>Border</code> wraps whatever you put inside its tag. Its markup contains <code>&lt;wicket:body/&gt;</code>
+            where the wrapped content goes - handy for boxes, cards or frames used around many different things.</p>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <pre class="code"><code>CardBorder border = new CardBorder("border", Model.of("I am a CardBorder"));
+border.add(new Label("borderContent", "..."));   // goes into the body
+add(border);
+
+&lt;div wicket:id="border"&gt;
+  &lt;p wicket:id="borderContent"&gt;&lt;/p&gt;
+&lt;/div&gt;</code></pre>
+            </div>
+            <div class="col-md-6">
+                <div wicket:id="border">
+                    <p class="mb-0" wicket:id="borderContent">content</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">5</span> Enclosures and wicket:container</h2>
+        <p>Often a component comes with decoration - a heading, an icon, a box. <code>&lt;wicket:enclosure&gt;</code>
+            hides that whole block automatically whenever its child component is invisible. No extra Java container is
+            needed.</p>
+        <pre class="code"><code>&lt;wicket:enclosure child="tip"&gt;
+  &lt;div class="alert alert-info"&gt;
+    &lt;strong&gt;Tip:&lt;/strong&gt; &lt;span wicket:id="tip"&gt;&lt;/span&gt;
+  &lt;/div&gt;
+&lt;/wicket:enclosure&gt;</code></pre>
+        <div class="card demo">
+            <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+            <div class="card-body">
+                <wicket:enclosure child="tip">
+                    <div class="alert alert-info"><i class="bi bi-lightbulb"></i> <strong>Tip:</strong> <span wicket:id="tip">tip</span></div>
+                </wicket:enclosure>
+                <a wicket:id="toggleTip" class="btn btn-sm btn-outline-primary">Toggle</a>
+            </div>
+        </div>
+        <p class="mt-3"><code>&lt;wicket:container wicket:id="..."&gt;</code> attaches a component to markup without
+            producing a tag of its own - useful for repeaters inside structures like <code>&lt;ul&gt;</code> or Bootstrap's
+            list groups. The lesson sidebar on the left uses it.</p>
+        <div class="callout">
+            <p>This application calls <code>getMarkupSettings().setStripWicketTags(true)</code>, so tags like
+                <code>&lt;wicket:panel&gt;</code> never reach the browser. That keeps the HTML exactly as Bootstrap's CSS
+                expects it.</p>
+        </div>
+    </section>
+
+    <wicket:fragment wicket:id="compactFragment">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-person-circle fs-3 text-primary"></i>
+            <strong wicket:id="name">Name</strong>
+        </div>
+    </wicket:fragment>
+
+    <wicket:fragment wicket:id="detailedFragment">
+        <div class="d-flex gap-3">
+            <i class="bi bi-person-badge display-5 text-primary"></i>
+            <dl class="row mb-0 small">
+                <dt class="col-sm-4">Name</dt><dd class="col-sm-8" wicket:id="name">Name</dd>
+                <dt class="col-sm-4">Born</dt><dd class="col-sm-8" wicket:id="born">date</dd>
+                <dt class="col-sm-4">Known for</dt><dd class="col-sm-8" wicket:id="knownFor">fact</dd>
+            </dl>
+        </div>
+    </wicket:fragment>
+
+</wicket:extend>
+</body>
+</html>

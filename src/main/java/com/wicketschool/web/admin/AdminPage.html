@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:extend>
+    <div class="mb-4">
+        <span class="badge rounded-pill text-bg-danger"><i class="bi bi-shield-lock"></i> Administrators only</span>
+        <h1 class="display-6 fw-semibold mb-0">Administration</h1>
+    </div>
+
+    <div wicket:id="statistics" class="row g-3 mb-4">
+        <div class="col-6 col-lg">
+            <div class="card border-0 shadow-sm stat-card"><div class="card-body">
+                <div class="text-body-secondary small">Users</div>
+                <div class="stat-value" wicket:id="userCount">0</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="card border-0 shadow-sm stat-card"><div class="card-body">
+                <div class="text-body-secondary small">Uploaded files</div>
+                <div class="stat-value" wicket:id="fileCount">0</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="card border-0 shadow-sm stat-card"><div class="card-body">
+                <div class="text-body-secondary small">Storage used</div>
+                <div class="stat-value" wicket:id="fileBytes">0</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="card border-0 shadow-sm stat-card"><div class="card-body">
+                <div class="text-body-secondary small">Contact messages</div>
+                <div class="stat-value" wicket:id="messageCount">0</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="card border-0 shadow-sm stat-card"><div class="card-body">
+                <div class="text-body-secondary small">Glossary entries</div>
+                <div class="stat-value" wicket:id="glossaryCount">0</div>
+            </div></div>
+        </div>
+    </div>
+
+    <section class="mb-5">
+        <h2 class="h4">Users</h2>
+        <p class="small text-body-secondary">A <code>DataTable</code> fed by <code>UserDataProvider</code>: sorting and
+            paging happen in the database, and the role buttons work with AJAX. You cannot revoke your own admin role.</p>
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table wicket:id="users" class="table table-hover align-middle mb-0"></table>
+            </div>
+        </div>
+    </section>
+
+    <section class="mb-4">
+        <h2 class="h4">Contact messages</h2>
+        <p class="small text-body-secondary">Sent through the form of lesson 5. Newest first.</p>
+        <div wicket:id="messages">
+            <div class="card border-0 shadow-sm mb-2" wicket:id="message">
+                <div class="card-body py-3">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <strong wicket:id="name">Name</strong>
+                            <span class="text-body-secondary small">&lt;<span wicket:id="email">mail</span>&gt;</span>
+                            <span class="badge text-bg-light ms-1" wicket:id="topic">Topic</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="small text-body-secondary" wicket:id="createdAt">date</span>
+                            <a wicket:id="delete" class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></a>
+                        </div>
+                    </div>
+                    <p class="mb-0 mt-2 small" wicket:id="text">Message</p>
+                </div>
+            </div>
+            <div wicket:id="empty" class="alert alert-light border">No messages yet.</div>
+        </div>
+    </section>
+
+    <section class="mt-5">
+        <h2 class="h4">About this page</h2>
+        <div class="row g-4 small">
+            <div class="col-lg-6">
+                <p><code>@AuthorizeInstantiation(Roles.ADMIN)</code> protects the whole page. A signed-in member without
+                    the ADMIN role who opens <code>/admin</code> gets the <em>Access denied</em> page; an anonymous
+                    visitor is asked to sign in first.</p>
+                <p>The "Make admin / Revoke admin" cell is a <code>Fragment</code>: a piece of markup defined inline in
+                    this page's HTML with <code>&lt;wicket:fragment&gt;</code> and instantiated in Java for every row.</p>
+            </div>
+            <div class="col-lg-6">
+                <p>After a role change, <code>target.add(userTable, statistics)</code> re-renders only the table and the
+                    statistics cards. Both components were created with <code>setOutputMarkupId(true)</code>, so Wicket's
+                    JavaScript can find and replace them in the browser.</p>
+                <p>A role change takes effect for the affected user at their next sign-in, because their roles are
+                    stored in their session.</p>
+            </div>
+        </div>
+    </section>
+
+    <div wicket:id="source"></div>
+
+    <wicket:fragment wicket:id="adminToggleFragment">
+        <a wicket:id="toggle" class="btn btn-sm"><span wicket:id="label">Toggle</span></a>
+    </wicket:fragment>
+</wicket:extend>
+</body>
+</html>

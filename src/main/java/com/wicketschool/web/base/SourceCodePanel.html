@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:panel>
+    <section class="source-code mt-5">
+        <h2 class="h5 d-flex align-items-center gap-2">
+            <i class="bi bi-file-earmark-code"></i> Source code of this page
+        </h2>
+        <p class="text-body-secondary small">
+            These are the real files that render this page, read from the classpath at runtime.
+            Click a file name to expand it.
+        </p>
+        <div class="accordion">
+            <div class="accordion-item" wicket:id="files">
+                <h3 class="accordion-header">
+                    <button wicket:id="toggle" class="accordion-button collapsed py-2" type="button"
+                            data-bs-toggle="collapse" aria-expanded="false">
+                        <code class="me-2" wicket:id="fileName">Page.java</code>
+                        <span class="badge text-bg-light fw-normal" wicket:id="lineCount">10 lines</span>
+                    </button>
+                </h3>
+                <div wicket:id="body" class="accordion-collapse collapse">
+                    <pre class="code m-0 rounded-0"><code wicket:id="code">source</code></pre>
+                </div>
+            </div>
+        </div>
+    </section>
+</wicket:panel>
+</body>
+</html>

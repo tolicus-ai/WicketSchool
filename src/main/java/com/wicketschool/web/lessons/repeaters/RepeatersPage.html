@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:extend>
+
+    <p>Repeaters render their markup once per item. They differ in <em>where the items come from</em>. The demos on
+        this page use the <strong>Wicket glossary</strong> - a table in the SQLite database filled on first start.</p>
+
+    <section class="lesson-section">
+        <h2><span class="step">1</span> RepeatingView: you add the items</h2>
+        <p>The simplest repeater. You create each child yourself, using <code>newChildId()</code> for the ids. The tag
+            with the repeater's <code>wicket:id</code> is rendered once per child.</p>
+        <div class="row g-3">
+            <div class="col-md-7">
+                <pre class="code"><code>RepeatingView view = new RepeatingView("principles");
+for (String principle : PRINCIPLES) {
+    view.add(new Label(view.newChildId(), principle));
+}
+
+&lt;li wicket:id="principles"&gt;principle&lt;/li&gt;</code></pre>
+            </div>
+            <div class="col-md-5">
+                <div class="card demo h-100">
+                    <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item" wicket:id="principles">principle</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">2</span> ListView: one item per list element</h2>
+        <p>A <code>ListView</code> is given a list (or a model of a list) and calls <code>populateItem()</code> for each
+            element. The <code>ListItem</code> knows its element and its index - handy for numbering or zebra stripes.
+            The counts come from a <code>LoadableDetachableModel</code> that runs one <code>GROUP BY</code> query per request.</p>
+        <div class="row g-3">
+            <div class="col-md-7">
+                <pre class="code"><code>new ListView&lt;&gt;("categories", List.of(GlossaryCategory.values())) {
+    @Override
+    protected void populateItem(ListItem&lt;GlossaryCategory&gt; item) {
+        GlossaryCategory category = item.getModelObject();
+        item.add(new Label("index", item.getIndex() + 1));
+        item.add(new Label("category", category.getLabel()));
+        item.add(new Label("count", () -&gt; counts.getObject().get(category)));
+    }
+};</code></pre>
+            </div>
+            <div class="col-md-5">
+                <div class="card demo h-100">
+                    <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between align-items-center" wicket:id="categories">
+                            <span><span class="text-body-secondary me-2" wicket:id="index">1</span><span wicket:id="category">Category</span></span>
+                            <span class="badge text-bg-primary rounded-pill" wicket:id="count">0</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="callout callout-warning">
+            <p><strong>Pitfall:</strong> the model of a <code>ListItem</code> refers to the list <em>by index</em>. If the
+                list changes between rendering and a click (for example, another user deleted a row), the index may point
+                to a different element. For editable lists of entities, give each item its own id-based model - lesson 9
+                shows how.</p>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">3</span> DataView: paging large data sets</h2>
+        <p>A <code>DataView</code> gets its rows from an <code>IDataProvider</code> and asks only for the rows of the current
+            page - the provider turns that into <code>LIMIT/OFFSET</code> in SQL. Any <code>PagingNavigator</code> can page it.
+            Here we use our <code>BootstrapPagingNavigator</code>, an <code>AjaxPagingNavigator</code> with Bootstrap markup:
+            paging replaces only the cards, not the whole page.</p>
+        <pre class="code"><code>DataView&lt;GlossaryEntry&gt; cards = new DataView&lt;&gt;("cards", new GlossaryDataProvider(), 6) {
+    @Override
+    protected void populateItem(Item&lt;GlossaryEntry&gt; item) {
+        item.add(new Label("name", item.getModel().map(GlossaryEntry::getName)));
+    }
+};
+container.add(cards);
+container.add(new BootstrapPagingNavigator("pager", cards));</code></pre>
+        <div class="card demo">
+            <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+            <div class="card-body" wicket:id="cardsContainer">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6 col-xl-4" wicket:id="cards">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <h3 class="h6 mb-1" wicket:id="name">Name</h3>
+                                    <span class="badge text-bg-light" wicket:id="category">Category</span>
+                                </div>
+                                <p class="small mb-0 text-body-secondary" wicket:id="description">Description</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div wicket:id="pager"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">4</span> DataTable: a complete table in a few lines</h2>
+        <p>The <code>DataTable</code> from <em>wicket-extensions</em> builds a whole table from a list of columns and a data
+            provider. Columns with a <em>sort property</em> get clickable headers; the provider receives the sort order
+            and sorts in the database. Toolbars add the headers, the pager and the "no records" row.</p>
+        <pre class="code"><code>List&lt;IColumn&lt;GlossaryEntry, String&gt;&gt; columns = List.of(
+        new PropertyColumn&lt;&gt;(Model.of("Name"), "name", "name"),        // header, sort property, property
+        new LambdaColumn&lt;&gt;(Model.of("Category"), "category", e -&gt; e.getCategory().getLabel()),
+        new PropertyColumn&lt;&gt;(Model.of("Class"), "className", "className"));
+add(new BootstrapDataTable&lt;&gt;("table", columns, new GlossaryDataProvider(), 8));</code></pre>
+        <div class="card demo">
+            <div class="card-header"><i class="bi bi-play-circle"></i> Live demo - click the headers to sort</div>
+            <div class="table-responsive">
+                <table wicket:id="table" class="table table-hover align-middle mb-0"></table>
+            </div>
+        </div>
+        <div class="callout callout-security">
+            <p><strong>Security:</strong> the sort property arrives from the browser. <code>Sort.toOrderBy()</code> in the
+                repository only accepts whitelisted property names before building the JPQL <code>ORDER BY</code>, which
+                rules out injection through a manipulated sort parameter.</p>
+        </div>
+    </section>
+
+</wicket:extend>
+</body>
+</html>

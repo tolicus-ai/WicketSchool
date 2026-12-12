@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:extend>
+
+    <section class="lesson-section">
+        <h2><span class="step">1</span> Bookmarkable pages and page parameters</h2>
+        <p>A page is <strong>bookmarkable</strong> when Wicket can create it from a URL alone - it needs a public
+            constructor without arguments or with a single <code>PageParameters</code> argument. A
+            <code>BookmarkablePageLink</code> points to such a page class, optionally with parameters:</p>
+        <pre class="code"><code>PageParameters ada = new PageParameters().set("name", "Ada");
+add(new BookmarkablePageLink&lt;Void&gt;("greetAda", GreetingPage.class, ada));</code></pre>
+        <div class="card demo">
+            <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <a wicket:id="homeLink" class="btn btn-outline-primary"><i class="bi bi-house"></i> Home page</a>
+                    <a wicket:id="greetAda" class="btn btn-outline-primary">Greet Ada</a>
+                    <a wicket:id="greetLinus" class="btn btn-outline-primary">Greet Linus (with a mood)</a>
+                </div>
+                <div class="small">Generated URLs: <code wicket:id="adaUrl">url</code> and <code wicket:id="linusUrl">url</code></div>
+            </div>
+        </div>
+        <p class="mt-3">The receiving page reads its parameters in the constructor:</p>
+        <pre class="code"><code>public GreetingPage(PageParameters parameters) {
+    super(parameters);
+    String name = parameters.get("name").toString("stranger");
+    String mood = parameters.get("mood").toOptionalString(); // null if absent
+}</code></pre>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">2</span> Mounting: clean URLs</h2>
+        <p>Without configuration, bookmarkable URLs look like <code>/wicket/bookmarkable/com.example.GreetingPage?name=Ada</code>.
+            Mounting a page in <code>WicketApplication.init()</code> gives it a readable URL. Placeholders in the mount
+            path become named parameters; everything else ends up in the query string:</p>
+        <pre class="code"><code>mountPage("/lessons/greeting/${name}", GreetingPage.class);   // required placeholder
+// mountPage("/shop/#{category}", ShopPage.class);           // optional placeholder
+// -&gt; /lessons/greeting/Linus?mood=curious</code></pre>
+        <p>All lessons of this site are mounted in a loop over the <code>Lesson</code> enum, so a URL like
+            <code>/lessons/navigation</code> stays stable even if the class is renamed or moved.</p>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">3</span> Navigating from Java code</h2>
+        <p><code>setResponsePage(...)</code> decides what the browser shows after a link click or form submit. Pass a
+            page class with parameters to produce a bookmarkable URL:</p>
+        <div class="row g-3">
+            <div class="col-md-7">
+                <pre class="code"><code>StatelessForm&lt;Void&gt; form = new StatelessForm&lt;&gt;("greetForm") {
+    @Override
+    protected void onSubmit() {
+        setResponsePage(GreetingPage.class,
+                new PageParameters().set("name", name));
+    }
+};</code></pre>
+            </div>
+            <div class="col-md-5">
+                <div class="card demo h-100">
+                    <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+                    <div class="card-body">
+                        <form wicket:id="greetForm" novalidate>
+                            <div wicket:id="feedback"></div>
+                            <label class="form-label" for="greet-name">Who should be greeted?</label>
+                            <div class="input-group">
+                                <input wicket:id="name" id="greet-name" type="text" class="form-control" placeholder="Your name">
+                                <button class="btn btn-primary" type="submit">Go</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="callout callout-tip">
+            <p>A <code>StatelessForm</code> does not need the page instance to be stored in the session, so it keeps the
+                page stateless - perfect for search boxes and login forms.</p>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">4</span> Passing objects: stateful navigation</h2>
+        <p>Pages are ordinary Java objects. Instead of encoding everything into the URL you can create a page with
+            any constructor and hand it objects - even a reference to the current page, so the next page can return
+            to <em>this exact instance</em> with all its state.</p>
+        <div class="row g-3">
+            <div class="col-md-7">
+                <pre class="code"><code>add(new Link&lt;Void&gt;("openWithObject") {
+    @Override
+    public void onClick() {
+        visitsToGreeting++;
+        setResponsePage(new GreetingPage(
+                "Visitor #" + visitsToGreeting, NavigationPage.this));
+    }
+});</code></pre>
+            </div>
+            <div class="col-md-5">
+                <div class="card demo h-100">
+                    <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+                    <div class="card-body">
+                        <p class="mb-2">Visits to the greeting page from here: <strong wicket:id="visits">0</strong></p>
+                        <a wicket:id="openWithObject" class="btn btn-primary">Open the greeting page as an object</a>
+                        <p class="small text-body-secondary mt-2 mb-0">Use its "Back" button: the counter is still there,
+                            because you return to the same page instance.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p class="mt-3">The URL of such a page contains only a page id (e.g. <code>/wicket/page?5</code>), so it is not
+            bookmarkable. Choose deliberately: <strong>bookmarkable pages</strong> for things users share or bookmark,
+            <strong>stateful pages</strong> for wizards and multi-step workflows.</p>
+        <div class="callout">
+            <p><strong>Redirect after post:</strong> after a form submit Wicket redirects the browser to a GET URL by
+                default, so pressing F5 never re-submits the form.</p>
+        </div>
+    </section>
+
+</wicket:extend>
+</body>
+</html>

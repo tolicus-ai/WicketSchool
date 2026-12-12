@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:panel>
+    <div class="modal-content shadow">
+        <div class="modal-header">
+            <h3 class="modal-title h5" wicket:id="name">Name</h3>
+            <a wicket:id="closeX" class="btn-close" aria-label="Close"></a>
+        </div>
+        <div class="modal-body">
+            <span class="badge text-bg-primary mb-2" wicket:id="category">Category</span>
+            <p wicket:id="description">Description</p>
+            <code class="small" wicket:id="className">class</code>
+        </div>
+        <div class="modal-footer">
+            <a wicket:id="close" class="btn btn-primary">Close</a>
+        </div>
+    </div>
+</wicket:panel>
+</body>
+</html>

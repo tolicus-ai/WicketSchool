@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:extend>
+
+    <section class="lesson-section">
+        <h2><span class="step">1</span> One page, several languages</h2>
+        <p>Every Wicket session has a <code>Locale</code> - initially taken from the browser's <code>Accept-Language</code>
+            header. Switch it here and watch the demos below change. (Only the demos are translated; the explanations stay
+            in English.)</p>
+        <div class="card demo">
+            <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <span wicket:id="locales"><a wicket:id="switch" class="btn btn-sm"><i class="bi bi-translate"></i> <span wicket:id="language">Language</span></a></span>
+                    <span class="small text-body-secondary ms-2">Session locale: <code wicket:id="currentLocale">en</code></span>
+                </div>
+                <table class="table table-sm mb-0">
+                    <tbody>
+                    <tr><th class="w-25">&lt;wicket:message&gt;</th><td><wicket:message key="intro">intro text</wicket:message></td></tr>
+                    <tr><th>Fallback</th><td><wicket:message key="fallback">fallback text</wicket:message></td></tr>
+                    <tr><th>getString()</th><td wicket:id="fromJava">text</td></tr>
+                    <tr><th>StringResourceModel</th>
+                        <td><div wicket:id="inbox0">0</div><div wicket:id="inbox1">1</div><div wicket:id="inbox42">42</div></td></tr>
+                    <tr><th>A number</th><td wicket:id="number">1234567.891</td></tr>
+                    <tr><th>A date</th><td wicket:id="date">2026-12-24</td></tr>
+                    <tr><th>Attributes</th>
+                        <td><input type="search" class="form-control form-control-sm"
+                                   wicket:message="placeholder:search.placeholder,title:search.title"></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <p class="mt-3 small">The locale belongs to the session, so it applies to the whole site: the number formats on
+            other pages change too.</p>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">2</span> Resource bundles next to the component</h2>
+        <p>Texts live in <code>.properties</code> files named after the component class, in the same package:</p>
+        <pre class="code"><code>LocalizationPage.properties             default (English)
+LocalizationPage_de.utf8.properties     German, read as UTF-8
+LocalizationPage_de_AT.properties       Austrian German, if you need it</code></pre>
+        <p>For a key, Wicket searches from the most specific to the most general locale (<code>de_AT</code> &rarr;
+            <code>de</code> &rarr; default), and from the component outwards: the component, its parents, the page, then
+            the application (<code>WicketApplication.properties</code>). The <em>Fallback</em> row above exists only in the
+            default file, so German shows the English text.</p>
+        <div class="callout callout-tip">
+            <p><strong>Encoding:</strong> Java reads plain <code>.properties</code> files as ISO-8859-1. Wicket also
+                understands <code>*.utf8.properties</code> (read as UTF-8) and <code>*.properties.xml</code>, so umlauts
+                and other characters can be written directly.</p>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">3</span> Using texts in markup and Java</h2>
+        <pre class="code"><code>&lt;!-- markup: the tag body is replaced --&gt;
+&lt;wicket:message key="intro"&gt;intro text&lt;/wicket:message&gt;
+
+&lt;!-- markup: localize attributes of any tag --&gt;
+&lt;input wicket:message="placeholder:search.placeholder,title:search.title"&gt;
+
+// Java
+add(new Label("fromJava", () -&gt; getString("greeting.java")));
+
+// Java, with variables: ${name} from the model, {0} from MessageFormat
+IModel&lt;Map&lt;String, String&gt;&gt; visitor = Model.ofMap(Map.of("name", "Ada"));
+new StringResourceModel("inbox", this, visitor).setParameters(42);
+
+# properties - "choice" selects the right plural form
+inbox=Hello ${name}, you have {0,choice,0#no new messages|1#one new message|1&lt;{0,number,integer} new messages}.</code></pre>
+        <p>Note the lambda in <code>() -&gt; getString(...)</code>: it is evaluated at render time, so the label follows a
+            locale change. A plain <code>getString()</code> in <code>onInitialize()</code> would freeze the text in the
+            language that was active when the page was created.</p>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">4</span> Locale-aware conversion</h2>
+        <p>Components convert their model objects to text with <em>converters</em>, which use the session locale. A
+            <code>Label</code> with a <code>Double</code> shows <code>1,234,567.891</code> in English and
+            <code>1.234.567,891</code> in German; text fields parse input the same way. You can register your own
+            converters in <code>WicketApplication.newConverterLocator()</code>.</p>
+    </section>
+
+</wicket:extend>
+</body>
+</html>

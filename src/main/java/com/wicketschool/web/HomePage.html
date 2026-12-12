@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:extend>
+
+    <!-- ===== hero ===== -->
+    <section class="hero p-4 p-md-5 mb-5 shadow">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <span class="badge text-bg-warning mb-3">Apache Wicket 10 &middot; Java 17</span>
+                <h1 class="display-5 fw-bold">Learn Apache Wicket by example</h1>
+                <p class="lead mb-4">
+                    Wicket School is a working web application <em>and</em> a tutorial. Every page explains one
+                    Wicket topic, shows a live demo, and lets you read its own Java and HTML source code.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a wicket:id="start" class="btn btn-warning btn-lg"><i class="bi bi-play-fill"></i> Start with lesson 1</a>
+                    <a wicket:id="signIn" class="btn btn-outline-light btn-lg"><i class="bi bi-box-arrow-in-right"></i> Sign in with a demo account</a>
+                </div>
+            </div>
+            <div class="col-lg-4 d-none d-lg-block">
+                <pre class="code mb-0"><code>// Java: what the page does
+add(new Label("message",
+        "Hello, Wicket!"));
+
+&lt;!-- HTML: how it looks --&gt;
+&lt;h1 wicket:id="message"&gt;
+    placeholder
+&lt;/h1&gt;</code></pre>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== what is wicket ===== -->
+    <section class="mb-5">
+        <h2 class="h3 mb-3">What makes Wicket different?</h2>
+        <div class="row g-3">
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 border-0 shadow-sm"><div class="card-body">
+                    <h3 class="h6"><i class="bi bi-filetype-html text-primary"></i> Plain HTML templates</h3>
+                    <p class="small mb-0">Markup is valid HTML with <code>wicket:id</code> attributes. No logic, no
+                        expression language - designers can open it in any editor or browser.</p>
+                </div></div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 border-0 shadow-sm"><div class="card-body">
+                    <h3 class="h6"><i class="bi bi-boxes text-primary"></i> Components in Java</h3>
+                    <p class="small mb-0">Pages are trees of Java objects. You reuse UI the way you reuse code:
+                        by composition and inheritance.</p>
+                </div></div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 border-0 shadow-sm"><div class="card-body">
+                    <h3 class="h6"><i class="bi bi-hdd-stack text-primary"></i> Stateful by default</h3>
+                    <p class="small mb-0">Components keep their state between requests. A click handler is a Java
+                        method - no request parameter parsing.</p>
+                </div></div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 border-0 shadow-sm"><div class="card-body">
+                    <h3 class="h6"><i class="bi bi-shield-check text-primary"></i> Secure by design</h3>
+                    <p class="small mb-0">Output escaping, unguessable listener URLs, a strict Content-Security-Policy
+                        and CSRF protection come out of the box.</p>
+                </div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== lessons ===== -->
+    <section class="mb-5">
+        <h2 class="h3 mb-3">The lessons</h2>
+        <p class="text-body-secondary">Work through them in order - each lesson builds on the previous ones.
+            Lessons marked with <i class="bi bi-lock-fill text-warning"></i> require signing in.</p>
+        <div class="row g-3">
+            <div class="col-md-6 col-xl-4" wicket:id="lessons">
+                <a wicket:id="link" class="card lesson-card h-100 border-0 shadow-sm text-decoration-none text-body">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center gap-3 mb-2">
+                            <span class="lesson-icon"><i wicket:id="icon" class="bi"></i></span>
+                            <div>
+                                <div class="small text-body-secondary">
+                                    <span wicket:id="number">Lesson 1</span>
+                                    <i wicket:id="lock" class="bi bi-lock-fill text-warning" title="Members only"></i>
+                                </div>
+                                <h3 class="h6 mb-0" wicket:id="title">Title</h3>
+                            </div>
+                        </div>
+                        <p class="small mb-0 text-body-secondary" wicket:id="summary">Summary</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== architecture ===== -->
+    <section class="mb-5">
+        <h2 class="h3 mb-3">How this site is built</h2>
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm layer layer-web mb-2"><div class="card-body py-2">
+                    <strong>Web layer</strong> <span class="text-body-secondary">&middot; com.wicketschool.web</span>
+                    <div class="small">Wicket pages, panels and models. Talks to services only.</div>
+                </div></div>
+                <div class="card border-0 shadow-sm layer layer-service mb-2"><div class="card-body py-2">
+                    <strong>Service layer</strong> <span class="text-body-secondary">&middot; com.wicketschool.service</span>
+                    <div class="small">Spring beans with <code>@Transactional</code> business logic.</div>
+                </div></div>
+                <div class="card border-0 shadow-sm layer mb-2"><div class="card-body py-2">
+                    <strong>Repository layer</strong> <span class="text-body-secondary">&middot; com.wicketschool.repository</span>
+                    <div class="small">JPA queries through Hibernate's <code>EntityManager</code>.</div>
+                </div></div>
+                <div class="card border-0 shadow-sm layer layer-data"><div class="card-body py-2">
+                    <strong>Database</strong> <span class="text-body-secondary">&middot; SQLite file</span>
+                    <div class="small">Tables generated from the entities in <code>com.wicketschool.domain</code>.</div>
+                </div></div>
+            </div>
+            <div class="col-lg-6">
+                <table class="table table-sm bg-white shadow-sm rounded">
+                    <thead><tr><th>Technology</th><th>Version</th><th>Used for</th></tr></thead>
+                    <tbody>
+                    <tr wicket:id="stack">
+                        <td wicket:id="name">Name</td>
+                        <td><code wicket:id="version">1.0</code></td>
+                        <td class="small" wicket:id="purpose">Purpose</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== demo accounts ===== -->
+    <section class="mb-4">
+        <h2 class="h3 mb-3">Demo accounts</h2>
+        <div class="callout callout-warning">
+            <p>Two accounts are created on first start so you can explore the private pages. They exist for
+                learning purposes only - never ship default passwords in a real application!</p>
+        </div>
+        <table class="table table-bordered bg-white w-auto">
+            <thead><tr><th>Username</th><th>Password</th><th>Roles</th></tr></thead>
+            <tbody>
+            <tr><td><code wicket:id="adminUser">admin</code></td><td><code wicket:id="adminPassword">pw</code></td>
+                <td><span class="badge text-bg-secondary">USER</span> <span class="badge text-bg-danger">ADMIN</span></td></tr>
+            <tr><td><code wicket:id="studentUser">student</code></td><td><code wicket:id="studentPassword">pw</code></td>
+                <td><span class="badge text-bg-secondary">USER</span></td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <div wicket:id="source"></div>
+</wicket:extend>
+</body>
+</html>

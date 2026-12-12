@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:extend>
+
+    <p>With AJAX, only the components that changed are sent back to the browser - the rest of the page stays as it is.
+        Wicket's recipe is always the same:</p>
+    <ol>
+        <li>give the component you want to update a markup id: <code>component.setOutputMarkupId(true)</code>;</li>
+        <li>react to a browser event with an AJAX component (<code>AjaxLink</code>, <code>AjaxButton</code>) or behavior;</li>
+        <li>add the changed components to the <code>AjaxRequestTarget</code>: <code>target.add(component)</code>.</li>
+    </ol>
+    <p>Wicket renders those components on the server and replaces them in the browser. You do not write any
+        JavaScript.</p>
+
+    <section class="lesson-section">
+        <h2><span class="step">1</span> AjaxLink: update one component</h2>
+        <div class="row g-3">
+            <div class="col-md-7">
+                <pre class="code"><code>Label counterLabel = new Label("counter", () -&gt; counter);
+counterLabel.setOutputMarkupId(true);
+
+add(new AjaxLink&lt;Void&gt;("increment") {
+    @Override
+    public void onClick(AjaxRequestTarget target) {
+        counter++;
+        target.add(counterLabel);
+    }
+});</code></pre>
+            </div>
+            <div class="col-md-5">
+                <div class="card demo h-100">
+                    <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+                    <div class="card-body d-flex align-items-center justify-content-center gap-3">
+                        <a wicket:id="decrement" class="btn btn-outline-primary"><i class="bi bi-dash-lg"></i></a>
+                        <span class="counter-value" wicket:id="counter">0</span>
+                        <a wicket:id="increment" class="btn btn-primary"><i class="bi bi-plus-lg"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p class="mt-3 small">Unlike the <code>Link</code> in lesson 1, the page is not reloaded and the URL does not change.
+            <code>AjaxFallbackLink</code> is a variant that also works when JavaScript is disabled.</p>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">2</span> Live search: react to typing</h2>
+        <p><code>OnChangeAjaxBehavior</code> sends the text field's value to the server on every change. The
+            <em>throttling</em> setting waits until the user pauses for 300&nbsp;ms, so the database is not queried on
+            every keystroke. The results are a <code>ListView</code> inside a container that is re-rendered.</p>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <pre class="code"><code>queryField.add(new OnChangeAjaxBehavior() {
+    @Override
+    protected void onUpdate(AjaxRequestTarget target) {
+        target.add(results);   // the model is already updated
+    }
+
+    @Override
+    protected void updateAjaxAttributes(AjaxRequestAttributes attributes) {
+        super.updateAjaxAttributes(attributes);
+        attributes.setThrottlingSettings(
+                new ThrottlingSettings(Duration.ofMillis(300), true));
+    }
+});</code></pre>
+            </div>
+            <div class="col-md-6">
+                <div class="card demo h-100">
+                    <div class="card-header"><i class="bi bi-play-circle"></i> Live demo - search the glossary</div>
+                    <div class="card-body">
+                        <form wicket:id="searchForm">
+                            <div class="input-group mb-3">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input wicket:id="query" type="search" class="form-control" placeholder="Try: model, ajax, form ..." aria-label="Search the glossary">
+                            </div>
+                            <div wicket:id="results">
+                                <div class="list-group">
+                                    <div class="list-group-item" wicket:id="match">
+                                        <div class="d-flex justify-content-between"><strong wicket:id="name">Name</strong>
+                                            <span class="badge text-bg-light" wicket:id="category">Category</span></div>
+                                        <div class="small text-body-secondary" wicket:id="description">Description</div>
+                                    </div>
+                                </div>
+                                <p wicket:id="noMatches" class="text-body-secondary small mb-0">No entries match your search.</p>
+                                <p wicket:id="hint" class="text-body-secondary small mb-0">Start typing to search.</p>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">3</span> Dependent select boxes</h2>
+        <p>Choosing a category reloads the list of terms; choosing a term shows its details.
+            <code>AjaxFormComponentUpdatingBehavior("change")</code> validates and stores the selected value, then
+            <code>onUpdate()</code> decides what to re-render.</p>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <pre class="code"><code>category.add(new AjaxFormComponentUpdatingBehavior("change") {
+    @Override
+    protected void onUpdate(AjaxRequestTarget target) {
+        selectedEntry = null;
+        target.add(entry, details);
+    }
+});
+
+// "details" is invisible until a term is chosen:
+details.setOutputMarkupPlaceholderTag(true);</code></pre>
+                <div class="callout small">
+                    <p><strong>Why the placeholder?</strong> An invisible component renders nothing, so Wicket's JavaScript
+                        would find no element to replace later. <code>setOutputMarkupPlaceholderTag(true)</code> renders an
+                        empty, hidden tag with the component's id as a placeholder.</p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card demo h-100">
+                    <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+                    <div class="card-body">
+                        <form wicket:id="selectForm">
+                            <div class="mb-2">
+                                <label for="dep-category" class="form-label">Category</label>
+                                <select wicket:id="category" id="dep-category" class="form-select"></select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="dep-entry" class="form-label">Term</label>
+                                <select wicket:id="entry" id="dep-entry" class="form-select"></select>
+                            </div>
+                            <div wicket:id="details" class="alert alert-primary mb-0">
+                                <strong wicket:id="detailName">Name</strong>
+                                <div class="small" wicket:id="detailDescription">Description</div>
+                                <code class="small" wicket:id="detailClass">class</code>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">4</span> Timers: content that updates itself</h2>
+        <div class="row g-3">
+            <div class="col-md-7">
+                <pre class="code"><code>Label clock = new Label("clock", () -&gt; LocalTime.now().format(TIME));
+AjaxSelfUpdatingTimerBehavior timer =
+        new AjaxSelfUpdatingTimerBehavior(Duration.ofSeconds(1));
+clock.add(timer);
+
+// pause / resume from another AJAX request:
+timer.stop(target);
+timer.restart(target);</code></pre>
+            </div>
+            <div class="col-md-5">
+                <div class="card demo h-100">
+                    <div class="card-header"><i class="bi bi-play-circle"></i> Live demo - server time</div>
+                    <div class="card-body text-center">
+                        <div class="clock" wicket:id="clock">00:00:00</div>
+                        <a wicket:id="toggleClock" class="btn btn-sm btn-outline-primary mt-2">Pause</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p class="mt-3 small">Every tick is a real request to the server. Use timers sparingly (dashboards, progress
+            displays) - and note that a running timer keeps the session alive.</p>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">5</span> Showing and hiding components</h2>
+        <div class="row g-3">
+            <div class="col-md-7">
+                <pre class="code"><code>WebMarkupContainer secret = new WebMarkupContainer("secret") {
+    @Override
+    protected void onConfigure() {
+        super.onConfigure();
+        setVisible(secretVisible);
+    }
+};
+secret.setOutputMarkupPlaceholderTag(true);</code></pre>
+            </div>
+            <div class="col-md-5">
+                <div class="card demo h-100">
+                    <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+                    <div class="card-body">
+                        <a wicket:id="toggleSecret" class="btn btn-outline-primary btn-sm">Toggle</a>
+                        <div wicket:id="secret" class="alert alert-success mt-3 mb-0 small">
+                            <i class="bi bi-key"></i> The secret: Wicket keeps component state on the server, so this
+                            boolean field survives every AJAX request.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">6</span> Submitting a form with AJAX</h2>
+        <p><code>AjaxButton</code> submits its form without a page reload. Validation runs exactly as in a normal submit;
+            you just decide which components to re-render in <code>onSubmit</code> and <code>onError</code>.</p>
+        <div class="row g-3">
+            <div class="col-md-7">
+                <pre class="code"><code>form.add(new AjaxButton("save") {
+    @Override
+    protected void onSubmit(AjaxRequestTarget target) {
+        form.success(getString("ajax.greeting", ...));
+        target.add(form);
+    }
+
+    @Override
+    protected void onError(AjaxRequestTarget target) {
+        target.add(form);   // shows the validation errors
+    }
+});</code></pre>
+            </div>
+            <div class="col-md-5">
+                <div class="card demo h-100">
+                    <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+                    <div class="card-body">
+                        <form wicket:id="ajaxForm" novalidate>
+                            <div wicket:id="ajaxFeedback"></div>
+                            <label for="ajax-nick" class="form-label">Nickname (3-20 characters)</label>
+                            <div class="input-group">
+                                <input wicket:id="nickname" id="ajax-nick" type="text" class="form-control">
+                                <button wicket:id="save" type="submit" class="btn btn-primary">Save</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">7</span> Modal dialogs</h2>
+        <p><code>ModalDialog</code> (wicket-extensions) shows any component above the page. Open it with a content
+            component whose id is <code>ModalDialog.CONTENT_ID</code>, close it with <code>dialog.close(target)</code>.
+            Its appearance is up to you - here a little CSS makes it look like a Bootstrap modal.</p>
+        <div class="row g-3">
+            <div class="col-md-8">
+                <pre class="code"><code>dialog.open(new GlossaryDetailPanel(ModalDialog.CONTENT_ID, entryModel) {
+    @Override
+    protected void onClose(AjaxRequestTarget target) {
+        dialog.close(target);
+    }
+}, target);</code></pre>
+            </div>
+            <div class="col-md-4">
+                <div class="card demo h-100">
+                    <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+                    <div class="card-body d-flex align-items-center justify-content-center">
+                        <a wicket:id="openDialog" class="btn btn-primary"><i class="bi bi-shuffle"></i> Show a random term</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div wicket:id="dialog"></div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">8</span> Lazy loading slow content</h2>
+        <p><code>AjaxLazyLoadPanel</code> renders a loading indicator first, so the page appears immediately; the real
+            content follows via AJAX. Since Wicket 8 it can poll <code>isContentReady()</code>, so a slow computation can
+            run in the background without blocking a request thread. Reload the page to watch it again.</p>
+        <div class="row g-3">
+            <div class="col-md-7">
+                <pre class="code"><code>add(new AjaxLazyLoadPanel&lt;&gt;("lazy") {
+    @Override
+    protected boolean isContentReady() {
+        return System.currentTimeMillis() - createdAtMillis &gt;= 1500;
+    }
+
+    @Override
+    public Component getLazyLoadComponent(String id) {
+        return new Label(id, "Loaded at ...");
+    }
+});</code></pre>
+            </div>
+            <div class="col-md-5">
+                <div class="card demo h-100">
+                    <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+                    <div class="card-body"><div wicket:id="lazy"></div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</wicket:extend>
+</body>
+</html>

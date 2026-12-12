@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:extend>
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 gap-2">
+        <div>
+            <span class="badge rounded-pill text-bg-warning"><i class="bi bi-lock-fill"></i> Private page</span>
+            <h1 class="display-6 fw-semibold mb-0">Hello, <span wicket:id="welcomeName">Member</span>!</h1>
+        </div>
+        <div class="d-flex gap-2">
+            <a wicket:id="filesLink" class="btn btn-primary"><i class="bi bi-cloud-arrow-up"></i> My files</a>
+            <a wicket:id="adminLink" class="btn btn-outline-danger"><i class="bi bi-gear"></i> Administration</a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="h5"><i class="bi bi-person-vcard text-primary"></i> Your account</h2>
+                    <dl class="row small mb-0">
+                        <dt class="col-5">Username</dt><dd class="col-7"><code wicket:id="username">user</code></dd>
+                        <dt class="col-5">E-mail</dt><dd class="col-7 text-break" wicket:id="email">mail</dd>
+                        <dt class="col-5">Member since</dt><dd class="col-7" wicket:id="memberSince">today</dd>
+                        <dt class="col-5">Roles</dt>
+                        <dd class="col-7">
+                            <span wicket:id="roles"><span class="badge text-bg-secondary role-badge me-1" wicket:id="role">USER</span></span>
+                        </dd>
+                        <dt class="col-5">Uploaded files</dt><dd class="col-7" wicket:id="fileCount">0</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="h5"><i class="bi bi-pencil-square text-primary"></i> Edit profile</h2>
+                    <form wicket:id="profileForm" novalidate>
+                        <div wicket:id="feedback"></div>
+                        <div class="mb-3">
+                            <label for="p-name" class="form-label">Display name</label>
+                            <input wicket:id="displayName" id="p-name" type="text" class="form-control">
+                        </div>
+                        <div class="mb-3">
+                            <label for="p-email" class="form-label">E-mail</label>
+                            <input wicket:id="email" id="p-email" type="email" class="form-control">
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save profile</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="h5"><i class="bi bi-key text-primary"></i> Change password</h2>
+                    <form wicket:id="passwordForm" novalidate>
+                        <div wicket:id="feedback"></div>
+                        <div class="mb-2">
+                            <label for="pw-current" class="form-label">Current password</label>
+                            <input wicket:id="currentPassword" id="pw-current" type="password" class="form-control" autocomplete="current-password">
+                        </div>
+                        <div class="mb-2">
+                            <label for="pw-new" class="form-label">New password</label>
+                            <input wicket:id="newPassword" id="pw-new" type="password" class="form-control" autocomplete="new-password">
+                        </div>
+                        <div class="mb-3">
+                            <label for="pw-confirm" class="form-label">Repeat new password</label>
+                            <input wicket:id="confirmPassword" id="pw-confirm" type="password" class="form-control" autocomplete="new-password">
+                        </div>
+                        <button wicket:id="change" type="submit" class="btn btn-outline-primary">Change password</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section class="mt-5">
+        <h2 class="h4">About this page</h2>
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <h3 class="h6">A private page in one line</h3>
+                <p class="small">The class is annotated with <code>@AuthorizeInstantiation(Roles.USER)</code>. Before Wicket
+                    creates the page, the authorization strategy installed by <code>AuthenticatedWebApplication</code>
+                    checks the roles returned by <code>SchoolSession.getRoles()</code>. Anonymous visitors are redirected
+                    to the sign-in page and come back here afterwards.</p>
+                <pre class="code"><code>@AuthorizeInstantiation(Roles.USER)
+public class MemberDashboardPage extends BasePage { ... }</code></pre>
+                <h3 class="h6">The "Administration" button</h3>
+                <p class="small">This button is only rendered for administrators. Instead of an annotation it uses
+                    <code>MetaDataRoleAuthorizationStrategy</code>, which attaches the rule to one component instance:</p>
+                <pre class="code"><code>MetaDataRoleAuthorizationStrategy.authorize(adminLink, Component.RENDER, Roles.ADMIN);</code></pre>
+            </div>
+            <div class="col-lg-6">
+                <h3 class="h6">Never put entities into the page</h3>
+                <p class="small">The account card uses an <code>EntityModel</code>: only the user's id is stored with the
+                    page, and the entity is reloaded once per request. The forms work on small, serializable form beans
+                    (<code>ProfileData</code>, <code>PasswordData</code>) and call the <code>UserService</code> in
+                    <code>onSubmit()</code>.</p>
+                <pre class="code"><code>IModel&lt;User&gt; user = new EntityModel&lt;&gt;(userId, userService::getById);
+add(new Label("email", user.map(User::getEmail)));</code></pre>
+                <h3 class="h6">Errors on a specific field</h3>
+                <p class="small">A wrong current password is reported directly on that field with
+                    <code>currentPassword.error(...)</code>, so the field turns red.</p>
+            </div>
+        </div>
+    </section>
+
+    <div wicket:id="source"></div>
+</wicket:extend>
+</body>
+</html>

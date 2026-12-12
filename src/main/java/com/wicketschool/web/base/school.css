@@ -1,0 +1,305 @@
+/*
+ * Wicket School - site styles on top of Bootstrap 5.
+ * Served by Wicket as a package resource (see FrontendResources#schoolCss).
+ * No inline styles are used anywhere: Wicket's Content-Security-Policy blocks them.
+ */
+
+:root {
+    --school-primary: #4f46e5;
+    --school-primary-dark: #3730a3;
+    --school-accent: #0ea5e9;
+    --school-code-bg: #0f172a;
+    --school-code-fg: #e2e8f0;
+}
+
+body {
+    background-color: #f6f7fb;
+}
+
+/* ---------- navigation ---------- */
+
+.bg-school {
+    background: linear-gradient(90deg, var(--school-primary-dark), var(--school-primary) 60%, var(--school-accent));
+}
+
+.navbar .dropdown-menu {
+    max-height: 75vh;
+    overflow-y: auto;
+}
+
+.lesson-number {
+    min-width: 1.5rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- home page ---------- */
+
+.hero {
+    background: radial-gradient(circle at top right, rgba(14, 165, 233, .25), transparent 55%),
+                linear-gradient(135deg, var(--school-primary-dark), var(--school-primary));
+    color: #fff;
+    border-radius: 1.25rem;
+}
+
+.hero .lead {
+    color: rgba(255, 255, 255, .85);
+}
+
+.lesson-card {
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.lesson-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 .75rem 1.5rem rgba(15, 23, 42, .12) !important;
+}
+
+.lesson-card .lesson-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: .75rem;
+    background: rgba(79, 70, 229, .1);
+    color: var(--school-primary);
+    font-size: 1.35rem;
+}
+
+.layer {
+    border-left: 4px solid var(--school-primary);
+}
+
+.layer-web { border-left-color: #f59e0b; }
+.layer-service { border-left-color: #10b981; }
+.layer-data { border-left-color: #0ea5e9; }
+
+/* ---------- lesson layout ---------- */
+
+.lesson-sidebar {
+    top: 1.5rem;
+}
+
+.lesson-sidebar .list-group-item {
+    border: 0;
+    border-radius: .5rem;
+    background: transparent;
+    font-size: .925rem;
+}
+
+.lesson-sidebar .list-group-item.active {
+    background: var(--school-primary);
+    color: #fff;
+}
+
+.lesson-sidebar .lesson-num {
+    width: 1.6rem;
+    height: 1.6rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(79, 70, 229, .12);
+    color: var(--school-primary);
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+.lesson-sidebar .active .lesson-num {
+    background: rgba(255, 255, 255, .25);
+    color: #fff;
+}
+
+.lesson-header {
+    border-bottom: 1px solid var(--bs-border-color);
+    padding-bottom: 1rem;
+}
+
+.lesson-section {
+    margin-bottom: 2.5rem;
+}
+
+.lesson-section > h2 {
+    font-size: 1.35rem;
+    margin-bottom: .75rem;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.lesson-section > h2 .step {
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: .5rem;
+    background: var(--school-primary);
+    color: #fff;
+    font-size: .9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* a box around a live demo */
+.demo {
+    border: 1px solid rgba(79, 70, 229, .25);
+    box-shadow: 0 .25rem .75rem rgba(79, 70, 229, .06);
+}
+
+.demo > .card-header {
+    background: rgba(79, 70, 229, .06);
+    color: var(--school-primary-dark);
+    font-weight: 600;
+    font-size: .875rem;
+}
+
+/* callouts with tips and explanations */
+.callout {
+    border-left: 4px solid var(--bs-info);
+    background: #fff;
+    padding: .9rem 1.1rem;
+    border-radius: .5rem;
+    margin: 1rem 0;
+}
+
+.callout-tip { border-left-color: #10b981; }
+.callout-warning { border-left-color: #f59e0b; }
+.callout-security { border-left-color: #ef4444; }
+
+.callout > :last-child {
+    margin-bottom: 0;
+}
+
+/* code blocks */
+pre.code {
+    background: var(--school-code-bg);
+    color: var(--school-code-fg);
+    padding: 1rem 1.1rem;
+    border-radius: .5rem;
+    font-size: .8125rem;
+    line-height: 1.55;
+    max-height: 32rem;
+    overflow: auto;
+    margin-bottom: 1rem;
+}
+
+pre.code code {
+    color: inherit;
+    background: transparent;
+    white-space: pre;
+}
+
+code {
+    color: #c026d3;
+}
+
+.source-code .accordion-button:not(.collapsed) {
+    background: rgba(79, 70, 229, .08);
+    color: var(--school-primary-dark);
+}
+
+/* ---------- data tables & paging ---------- */
+
+table.table thead th a {
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+/* sort indicators rendered by Wicket's OrderByBorder */
+table.table thead th.wicket_orderUp a::after,
+table.table thead th.wicket_orderDown a::after,
+table.table thead th.wicket_orderNone a::after {
+    margin-left: .35rem;
+    font-size: .75em;
+}
+
+table.table thead th.wicket_orderUp a::after { content: "\25B2"; }                 /* ascending */
+table.table thead th.wicket_orderDown a::after { content: "\25BC"; }               /* descending */
+table.table thead th.wicket_orderNone a::after { content: "\2195"; opacity: .4; }  /* sortable */
+
+table.table tr.navigation td {
+    background: transparent;
+}
+
+table.table tr.navigation td > div {
+    display: inline-flex;
+    align-items: center;
+}
+
+table.table tr.navigation .navigatorLabel {
+    color: var(--bs-secondary-color);
+    font-size: .875rem;
+    margin-right: 1rem;
+}
+
+.pagination .page-link:not([href]) {
+    color: var(--bs-secondary-color);
+    pointer-events: none;
+}
+
+.pagination .page-item.active .page-link {
+    background-color: var(--school-primary);
+    border-color: var(--school-primary);
+    color: #fff;
+}
+
+/* ---------- AJAX demos ---------- */
+
+.clock {
+    font-variant-numeric: tabular-nums;
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--school-primary-dark);
+}
+
+.counter-value {
+    font-size: 2rem;
+    font-weight: 700;
+    min-width: 3rem;
+    display: inline-block;
+    text-align: center;
+}
+
+/* ModalDialog (wicket-extensions) - styled to look like a Bootstrap modal */
+.school-modal .modal-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1055;
+    background: rgba(15, 23, 42, .55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.school-modal .modal-dialog {
+    pointer-events: auto;
+    margin: 0;
+    width: min(560px, 92vw);
+    max-width: none;
+}
+
+/* ---------- misc ---------- */
+
+.feedback-messages {
+    margin-bottom: 1rem;
+}
+
+.site-footer {
+    background: #0f172a;
+    color: #94a3b8;
+}
+
+.stat-card .stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+}
+
+.role-badge {
+    font-size: .7rem;
+    letter-spacing: .03em;
+}
+
+.auth-card {
+    max-width: 30rem;
+}

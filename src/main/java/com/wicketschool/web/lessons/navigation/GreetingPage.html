@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:extend>
+    <div class="row justify-content-center py-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4 text-center">
+                    <i class="bi bi-emoji-smile display-3 text-primary"></i>
+                    <h1 class="display-6 mt-2">Hello, <span wicket:id="name">stranger</span>!</h1>
+                    <p class="lead" wicket:id="mood">mood</p>
+
+                    <div wicket:id="parameters" class="text-start mt-4">
+                        <h2 class="h6">Page parameters received from the URL</h2>
+                        <table class="table table-sm">
+                            <thead><tr><th>Name</th><th>Value</th></tr></thead>
+                            <tbody>
+                            <tr wicket:id="parameter"><td><code wicket:id="key">key</code></td><td wicket:id="value">value</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="small text-body-secondary mb-0">
+                            <code>name</code> comes from the path (<code>${name}</code> in the mount pattern),
+                            other parameters from the query string. Bookmark this page: it can be recreated from the URL alone.
+                        </p>
+                    </div>
+
+                    <div wicket:id="createdFromJava" class="alert alert-info text-start mt-4">
+                        This page instance was created in Java with <code>new GreetingPage(name, NavigationPage.this)</code>.
+                        It is not bookmarkable, but it holds a reference to the page that created it.
+                    </div>
+
+                    <a wicket:id="back" class="btn btn-primary mt-3"><i class="bi bi-arrow-left"></i> Back to the same lesson page instance</a>
+                    <a wicket:id="lesson" class="btn btn-outline-primary mt-3"><i class="bi bi-arrow-left"></i> Back to lesson 2</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</wicket:extend>
+</body>
+</html>

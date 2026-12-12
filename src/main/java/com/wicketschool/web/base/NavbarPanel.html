@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:panel>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-school shadow-sm" aria-label="Main navigation">
+        <div class="container">
+            <a wicket:id="brand" class="navbar-brand d-flex align-items-center gap-2" href="#">
+                <img wicket:id="logo" alt="" width="32" height="32">
+                <span class="fw-semibold">Wicket School</span>
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                    aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                           aria-expanded="false"><i class="bi bi-journal-code"></i> Lessons</a>
+                        <ul class="dropdown-menu shadow">
+                            <li wicket:id="lessons">
+                                <a wicket:id="link" class="dropdown-item d-flex gap-2">
+                                    <span class="text-body-secondary lesson-number" wicket:id="number">1</span>
+                                    <span wicket:id="title">Lesson title</span>
+                                    <i wicket:id="lock" class="bi bi-lock-fill text-warning ms-auto" title="Members only"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    <li class="nav-item" wicket:id="memberItem">
+                        <a wicket:id="member" class="nav-link"><i class="bi bi-person-badge"></i> Member area</a>
+                    </li>
+                    <li class="nav-item" wicket:id="adminItem">
+                        <a wicket:id="admin" class="nav-link"><i class="bi bi-gear"></i> Admin</a>
+                    </li>
+                </ul>
+
+                <div class="d-flex gap-2" wicket:id="anonymous">
+                    <a wicket:id="login" class="btn btn-outline-light btn-sm"><i class="bi bi-box-arrow-in-right"></i> Sign in</a>
+                    <a wicket:id="register" class="btn btn-warning btn-sm">Register</a>
+                </div>
+
+                <ul class="navbar-nav" wicket:id="signedIn">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                           aria-expanded="false">
+                            <i class="bi bi-person-circle"></i> <span wicket:id="displayName">User</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow">
+                            <li><a wicket:id="dashboard" class="dropdown-item"><i class="bi bi-speedometer2"></i> My dashboard</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a wicket:id="logout" class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Sign out</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+</wicket:panel>
+</body>
+</html>

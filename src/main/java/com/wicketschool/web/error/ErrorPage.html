@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:extend>
+    <div class="row justify-content-center py-5">
+        <div class="col-md-8 col-lg-6 text-center">
+            <i wicket:id="icon" class="bi display-1 text-primary"></i>
+            <p class="text-body-secondary mt-3 mb-1">HTTP <span wicket:id="status">404</span></p>
+            <h1 class="h2" wicket:id="title">Error</h1>
+            <p class="lead" wicket:id="message">Something went wrong.</p>
+            <a wicket:id="home" class="btn btn-primary mt-2"><i class="bi bi-house"></i> Back to the home page</a>
+        </div>
+    </div>
+</wicket:extend>
+</body>
+</html>

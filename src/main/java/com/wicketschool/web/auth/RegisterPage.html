@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:extend>
+    <div class="row g-4 justify-content-center">
+        <div class="col-md-8 col-lg-5">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h1 class="h3 mb-1"><i class="bi bi-person-plus text-primary"></i> Create an account</h1>
+                    <p class="text-body-secondary">Members can upload files and manage their profile.</p>
+
+                    <form wicket:id="form" novalidate>
+                        <div wicket:id="feedback"></div>
+                        <div class="mb-3">
+                            <label for="reg-username" class="form-label">Username</label>
+                            <input wicket:id="username" id="reg-username" type="text" class="form-control" autocomplete="username">
+                            <div class="form-text">3-40 characters: letters, digits, '.', '_' or '-'.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="reg-display" class="form-label">Display name</label>
+                            <input wicket:id="displayName" id="reg-display" type="text" class="form-control" autocomplete="name">
+                        </div>
+                        <div class="mb-3">
+                            <label for="reg-email" class="form-label">E-mail</label>
+                            <input wicket:id="email" id="reg-email" type="email" class="form-control" autocomplete="email">
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <label for="reg-password" class="form-label">Password</label>
+                                <input wicket:id="password" id="reg-password" type="password" class="form-control" autocomplete="new-password">
+                                <div class="form-text">At least 8 characters.</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="reg-confirm" class="form-label">Repeat password</label>
+                                <input wicket:id="confirmPassword" id="reg-confirm" type="password" class="form-control" autocomplete="new-password">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Create account</button>
+                    </form>
+                    <p class="mt-3 mb-0 small text-center">Already registered? <a wicket:id="login">Sign in</a>.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <h2 class="h5">What happens when you submit?</h2>
+            <p class="small">Wicket processes a form in fixed steps. If any step fails, <code>onSubmit()</code> is not called
+                and the page is shown again with the error messages:</p>
+            <ol class="small">
+                <li><strong>Required check</strong> - <code>RequiredTextField</code> and <code>PasswordTextField</code>
+                    reject empty input.</li>
+                <li><strong>Conversion</strong> - the text is converted to the model type (here simply <code>String</code>).</li>
+                <li><strong>Validation</strong> - <code>StringValidator</code>, <code>PatternValidator</code>, the
+                    <code>EmailAddressValidator</code> added by <code>EmailTextField</code>, and our own
+                    <code>UniqueUsernameValidator</code>, which asks the database.</li>
+                <li><strong>Form validation</strong> - <code>EqualPasswordInputValidator</code> compares both password
+                    fields; form validators only run when all fields they depend on are valid.</li>
+                <li><strong>Model update</strong> - the <code>CompoundPropertyModel</code> copies the values into the
+                    <code>RegistrationData</code> bean, using each component's id as property name.</li>
+                <li><strong>onSubmit()</strong> - the account is created, the user is signed in and redirected.</li>
+            </ol>
+            <pre class="code"><code>Form&lt;RegistrationData&gt; form = new Form&lt;&gt;("form",
+        new CompoundPropertyModel&lt;&gt;(new RegistrationData()));
+
+TextField&lt;String&gt; username = new RequiredTextField&lt;&gt;("username");
+username.add(StringValidator.lengthBetween(3, 40));
+username.add(new UniqueUsernameValidator(userService));
+
+form.add(new EqualPasswordInputValidator(password, confirmPassword));</code></pre>
+            <div class="callout callout-security small">
+                <p><strong>Security:</strong> <code>PasswordTextField</code> never sends a password back to the browser,
+                    and the page clears the passwords from its model after registration, so they are not kept in the
+                    session together with the page.</p>
+            </div>
+        </div>
+    </div>
+
+    <div wicket:id="source"></div>
+</wicket:extend>
+</body>
+</html>

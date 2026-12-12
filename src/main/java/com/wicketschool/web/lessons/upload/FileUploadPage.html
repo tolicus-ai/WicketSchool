@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:extend>
+
+    <div class="callout callout-tip">
+        <p>You can only see this page because you are signed in: the class is annotated with
+            <code>@AuthorizeInstantiation(Roles.USER)</code>. Anonymous visitors are sent to the sign-in page and come
+            straight back here afterwards.</p>
+    </div>
+
+    <section class="lesson-section">
+        <h2><span class="step">1</span> Upload a file</h2>
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <div class="card demo h-100">
+                    <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+                    <div class="card-body">
+                        <form wicket:id="uploadForm" novalidate>
+                            <div wicket:id="feedback"></div>
+                            <div class="mb-3">
+                                <label for="up-file" class="form-label">File (max. <span wicket:id="maxSize">5 MB</span>)</label>
+                                <input wicket:id="file" id="up-file" type="file" class="form-control">
+                            </div>
+                            <div class="mb-3">
+                                <label for="up-desc" class="form-label">Description <span class="text-body-secondary small">(optional)</span></label>
+                                <input wicket:id="description" id="up-desc" type="text" class="form-control">
+                            </div>
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-cloud-arrow-up"></i> Upload</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <pre class="code h-100"><code>FileUploadField fileField = new FileUploadField("file");
+fileField.setRequired(true);
+
+Form&lt;Void&gt; form = new Form&lt;&gt;("uploadForm") {
+    @Override
+    protected void onSubmit() {
+        FileUpload upload = fileField.getFileUpload();
+        fileStorageService.store(ownerId,
+                upload.getClientFileName(),
+                upload.getContentType(),
+                upload.getInputStream(), description);
+    }
+};
+form.setMultiPart(true);
+form.setMaxSize(Bytes.megabytes(5));</code></pre>
+            </div>
+        </div>
+        <ul class="mt-3">
+            <li><code>setMultiPart(true)</code> makes the form send <code>enctype="multipart/form-data"</code> - without it the
+                browser sends only the file name.</li>
+            <li><code>setMaxSize()</code> aborts oversized uploads while the request is still being received. The error
+                message comes from the <code>uploadTooLarge</code> key in <code>WicketApplication.properties</code>.</li>
+            <li><code>getFileUpload()</code> gives you the name, content type, size and an <code>InputStream</code>. Wicket
+                deletes its temporary copy at the end of the request, so store the bytes in <code>onSubmit()</code>.</li>
+        </ul>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">2</span> Your files</h2>
+        <div class="card demo">
+            <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+            <div wicket:id="fileList">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead><tr><th>Name</th><th>Size</th><th>Type</th><th>Uploaded</th><th class="text-end">Actions</th></tr></thead>
+                        <tbody>
+                        <tr wicket:id="files">
+                            <td><strong wicket:id="name">file.txt</strong><div class="small text-body-secondary" wicket:id="description">desc</div></td>
+                            <td class="text-nowrap" wicket:id="size">1 KB</td>
+                            <td class="small" wicket:id="type">text/plain</td>
+                            <td class="small text-nowrap" wicket:id="uploadedAt">date</td>
+                            <td class="text-end text-nowrap">
+                                <a wicket:id="download" class="btn btn-sm btn-outline-primary" title="Download"><i class="bi bi-download"></i></a>
+                                <a wicket:id="delete" class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div wicket:id="empty" class="p-3 text-body-secondary">You have not uploaded any files yet.</div>
+            </div>
+        </div>
+        <p class="mt-3"><code>DownloadLink</code> streams a file to the browser with
+            <code>Content-Disposition: attachment</code>, so the browser saves it instead of displaying it. Each row has
+            its own <code>EntityModel</code> based on the file id, so a click always reaches the right file - even if the
+            list changed in another browser tab.</p>
+        <pre class="code"><code>IModel&lt;UploadedFile&gt; file = new EntityModel&lt;&gt;(item.getModelObject(),
+        fileId -&gt; fileStorageService.findForOwner(fileId, ownerId).orElseThrow());
+item.add(new DownloadLink("download",
+        file.map(f -&gt; fileStorageService.pathOf(f).toFile()),
+        file.map(UploadedFile::getOriginalName)));</code></pre>
+        <p>The delete button is an <code>AjaxLink</code> with a confirmation. An inline <code>onclick</code> attribute would be
+            blocked by the Content-Security-Policy, so the <code>confirm()</code> is added as an
+            <code>AjaxCallListener</code> precondition, which Wicket registers through its own JavaScript.</p>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">3</span> Handling uploads safely</h2>
+        <div class="callout callout-security">
+            <ul class="mb-0">
+                <li><strong>Never trust the file name.</strong> Files are stored under a random UUID; the original name is
+                    only kept in the database for display. Names like <code>../../etc/passwd</code> cannot escape the
+                    upload directory.</li>
+                <li><strong>Check ownership on every access.</strong> <code>findForOwner(fileId, ownerId)</code> returns
+                    nothing for other users' files, no matter what the UI sends.</li>
+                <li><strong>Serve as attachment.</strong> An uploaded HTML file is downloaded, not displayed, so it
+                    cannot run scripts in your site's origin.</li>
+                <li><strong>Limit the size twice.</strong> In the form (<code>setMaxSize</code>) and again in the service.</li>
+                <li><strong>Keep bytes out of the database.</strong> Large BLOBs make SQLite files grow quickly; metadata
+                    goes in the database, contents into <code>data/uploads</code>.</li>
+            </ul>
+        </div>
+    </section>
+
+</wicket:extend>
+</body>
+</html>

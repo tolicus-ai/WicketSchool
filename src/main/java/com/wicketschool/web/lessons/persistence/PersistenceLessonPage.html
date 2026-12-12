@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:extend>
+
+    <section class="lesson-section">
+        <h2><span class="step">1</span> The layers of this application</h2>
+        <p>Wicket is a UI framework - it has no opinion about persistence. This site uses the classic combination of
+            Spring for dependency injection and transactions, and Hibernate (via JPA) for the database:</p>
+        <pre class="code"><code>Wicket page / component     com.wicketschool.web          @SpringBean UserService userService;
+        |  calls
+Spring service              com.wicketschool.service      @Service @Transactional class UserService
+        |  calls
+Repository                  com.wicketschool.repository   EntityManager queries (JPQL)
+        |  Hibernate
+SQLite database file        data/wicket-school.db          tables generated from @Entity classes</code></pre>
+        <p>Pages never touch the <code>EntityManager</code>. They call services, and every public service method runs in a
+            transaction. That keeps business rules testable without a UI, and the UI free of SQL.</p>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">2</span> Bootstrapping Spring next to Wicket</h2>
+        <p>Two independent pieces are configured in <code>WEB-INF/web.xml</code>: Spring's <code>ContextLoaderListener</code>
+            starts the Spring context from <code>AppConfig</code>, and the <code>WicketFilter</code> starts the Wicket
+            application. In <code>init()</code> the application connects the two:</p>
+        <pre class="code"><code>&lt;listener&gt;
+    &lt;listener-class&gt;org.springframework.web.context.ContextLoaderListener&lt;/listener-class&gt;
+&lt;/listener&gt;
+
+// WicketApplication.init()
+getComponentInstantiationListeners().add(new SpringComponentInjector(this, springContext));</code></pre>
+        <p>The tests start the same <code>AppConfig</code> with Spring's TestContext framework and pass the context to the
+            <code>WicketApplication(ApplicationContext)</code> constructor - no servlet container needed.</p>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">3</span> @SpringBean: injection into components</h2>
+        <p>Every component created after the <code>SpringComponentInjector</code> is installed is scanned for
+            <code>@SpringBean</code> fields. They are filled with a small, <em>serializable proxy</em> that looks up the real
+            bean when called. That matters: pages are serialized, and a real service (with its entity manager and
+            data source) could never be.</p>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <pre class="code h-100"><code>@SpringBean
+private StatisticsService statisticsService;
+
+IModel&lt;SiteStatistics&gt; stats =
+        LoadableDetachableModel.of(statisticsService::current);
+add(new Label("users", stats.map(SiteStatistics::users)));</code></pre>
+            </div>
+            <div class="col-md-6">
+                <div class="card demo h-100">
+                    <div class="card-header"><i class="bi bi-play-circle"></i> Live demo - the database right now</div>
+                    <div class="card-body p-0">
+                        <table class="table table-sm mb-0">
+                            <tbody>
+                            <tr><th>Users</th><td wicket:id="users">0</td></tr>
+                            <tr><th>Uploaded files</th><td><span wicket:id="files">0</span> (<span wicket:id="bytes">0</span>)</td></tr>
+                            <tr><th>Contact messages</th><td wicket:id="messages">0</td></tr>
+                            <tr><th>Glossary entries</th><td wicket:id="glossary">0</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p class="mt-3 small">The class of the injected object is <code wicket:id="proxyClass">proxy</code> - a generated
+            subclass, not the <code>StatisticsService</code> itself. Components, behaviors and models created by components
+            get their fields injected automatically; other objects (sessions, data providers, validators) call
+            <code>Injector.get().inject(this)</code> in their constructor.</p>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">4</span> Entities and repositories</h2>
+        <p>Entities are plain classes with JPA annotations. Hibernate creates the tables at startup
+            (<code>hibernate.hbm2ddl.auto=update</code>) and turns JPQL into SQLite SQL through the
+            <code>SQLiteDialect</code> from <em>hibernate-community-dialects</em>.</p>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <pre class="code h-100"><code>@Entity
+@Table(name = "app_user")
+public class User extends BaseEntity {
+    @Column(nullable = false, unique = true, length = 40)
+    private String username;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Enumerated(EnumType.STRING)
+    private Set&lt;Role&gt; roles = new HashSet&lt;&gt;();
+    ...
+}</code></pre>
+            </div>
+            <div class="col-md-6">
+                <pre class="code h-100"><code>@Repository
+public class UserRepository extends AbstractJpaRepository&lt;User&gt; {
+    public Optional&lt;User&gt; findByUsername(String username) {
+        return entityManager.createQuery(
+                "select u from User u where lower(u.username) = lower(:username)",
+                User.class)
+            .setParameter("username", username)
+            .getResultStream().findFirst();
+    }
+}</code></pre>
+            </div>
+        </div>
+        <div class="callout callout-security">
+            <p>Always pass user input as <strong>query parameters</strong> (<code>:username</code>), never by concatenating
+                strings into JPQL or SQL. Parameters cannot change the structure of the query, so SQL injection is
+                impossible.</p>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">5</span> LoadableDetachableModel: entities without regrets</h2>
+        <p>Storing an entity in a page has three problems: the page grows (it is serialized into the session), the data
+            gets stale, and lazy associations fail later with a <code>LazyInitializationException</code>. A
+            <code>LoadableDetachableModel</code> avoids all three: it loads its object at most once per request and forgets
+            it in <code>detach()</code> at the end of the request.</p>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <pre class="code h-100"><code>IModel&lt;List&lt;User&gt;&gt; newestUsers = new LoadableDetachableModel&lt;&gt;() {
+    @Override
+    protected List&lt;User&gt; load() {
+        loadCount++;
+        return userService.findNewest(5);
+    }
+};
+add(new ListView&lt;&gt;("newestUsers", newestUsers) { ... });</code></pre>
+            </div>
+            <div class="col-md-6">
+                <div class="card demo h-100">
+                    <div class="card-header"><i class="bi bi-play-circle"></i> Live demo - newest members</div>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item" wicket:id="newestUsers">
+                            <span wicket:id="displayName">Name</span> <code class="small" wicket:id="username">user</code>
+                        </li>
+                    </ul>
+                    <div class="card-body small border-top">
+                        <code>load()</code> calls on this page instance: <strong wicket:id="loadCount">0</strong>,
+                        last at <span wicket:id="lastLoadedAt">-</span>.
+                        <a wicket:id="rerender" class="btn btn-sm btn-outline-primary ms-2">Render again</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p class="mt-3 small">Each click on <em>Render again</em> is one new request, so the count goes up by exactly one,
+            even though the list is used by several components.</p>
+        <p>For a single entity, this site uses the generic <code>EntityModel</code>, a
+            <code>LoadableDetachableModel</code> that keeps only the id and a loader function. The member dashboard,
+            the admin page and the data providers all use it:</p>
+        <pre class="code"><code>IModel&lt;User&gt; user = new EntityModel&lt;&gt;(userId, userService::getById);
+add(new Label("email", user.map(User::getEmail)));</code></pre>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">6</span> SQLite configuration</h2>
+        <p>SQLite stores the whole database in one file, needs no server, and is ideal for tutorials, prototypes and small
+            sites. <code>PersistenceConfig</code> enables foreign keys, a busy timeout (wait instead of failing when another
+            connection writes) and WAL mode (readers do not block the writer). The file location is configurable:</p>
+        <pre class="code"><code># src/main/resources/application.properties
+school.db.file=data/wicket-school.db
+
+# or on the command line
+mvnw jetty:run -Dschool.db.file=C:/temp/school.db</code></pre>
+    </section>
+
+</wicket:extend>
+</body>
+</html>

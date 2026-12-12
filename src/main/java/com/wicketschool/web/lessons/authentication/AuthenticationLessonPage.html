@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:extend>
+
+    <section class="lesson-section">
+        <h2><span class="step">1</span> Your session right now</h2>
+        <div class="card demo">
+            <div class="card-header"><i class="bi bi-play-circle"></i> Live demo</div>
+            <div class="card-body">
+                <div wicket:id="anonymous">
+                    <p class="mb-2"><i class="bi bi-incognito fs-4 align-middle"></i> You are <strong>anonymous</strong>.
+                        Sign in with a demo account or create your own.</p>
+                    <a wicket:id="login" class="btn btn-primary"><i class="bi bi-box-arrow-in-right"></i> Sign in</a>
+                    <a wicket:id="register" class="btn btn-outline-primary">Register</a>
+                </div>
+                <div wicket:id="signedIn">
+                    <p class="mb-2"><i class="bi bi-person-check fs-4 align-middle text-success"></i> You are signed in as
+                        <strong wicket:id="displayName">Name</strong> (<code wicket:id="username">user</code>) with the roles
+                        <strong wicket:id="roles">USER</strong>.</p>
+                    <a wicket:id="dashboard" class="btn btn-primary"><i class="bi bi-speedometer2"></i> My dashboard</a>
+                    <a wicket:id="logout" class="btn btn-outline-secondary"><i class="bi bi-box-arrow-right"></i> Sign out</a>
+                </div>
+                <hr>
+                <div class="small text-body-secondary">Session class: <code wicket:id="sessionClass">SchoolSession</code>
+                    &middot; temporary session: <span wicket:id="temporary">no</span></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">2</span> The three building blocks</h2>
+        <p>The module <em>wicket-auth-roles</em> provides a small, complete authentication framework. You extend three
+            classes:</p>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm"><div class="card-body small">
+                    <h3 class="h6"><code>AuthenticatedWebApplication</code></h3>
+                    Names the session class and the sign-in page, and installs role-based authorization.
+                </div></div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm"><div class="card-body small">
+                    <h3 class="h6"><code>AuthenticatedWebSession</code></h3>
+                    Knows whether the visitor is signed in. You implement <code>authenticate()</code> and
+                    <code>getRoles()</code>.
+                </div></div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm"><div class="card-body small">
+                    <h3 class="h6">A sign-in page</h3>
+                    Any page with a form that calls <code>session.signIn(username, password)</code>.
+                </div></div>
+            </div>
+        </div>
+        <pre class="code mt-3"><code>public class WicketApplication extends AuthenticatedWebApplication {
+    @Override
+    protected Class&lt;? extends AbstractAuthenticatedWebSession&gt; getWebSessionClass() {
+        return SchoolSession.class;
+    }
+
+    @Override
+    protected Class&lt;? extends WebPage&gt; getSignInPageClass() {
+        return LoginPage.class;
+    }
+}</code></pre>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">3</span> The session: checking credentials</h2>
+        <p><code>signIn(username, password)</code> calls our <code>authenticate()</code>. It delegates to the
+            <code>UserService</code> and, on success, remembers a few <em>serializable</em> facts about the user - the id,
+            names and role names, never the entity itself. A session is not a component, so its <code>@SpringBean</code>
+            fields are injected explicitly with <code>Injector.get().inject(this)</code>.</p>
+        <pre class="code"><code>public class SchoolSession extends AuthenticatedWebSession {
+
+    @SpringBean
+    private UserService userService;
+
+    public SchoolSession(Request request) {
+        super(request);
+        Injector.get().inject(this);
+    }
+
+    @Override
+    protected boolean authenticate(String username, String password) {
+        Optional&lt;User&gt; user = userService.authenticate(username, password);
+        user.ifPresent(this::remember);
+        return user.isPresent();
+    }
+
+    @Override
+    public Roles getRoles() {
+        return isSignedIn() ? new Roles(roleNames.toArray(String[]::new)) : new Roles();
+    }
+}</code></pre>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">4</span> Signing in and coming back</h2>
+        <p>When an anonymous visitor opens a protected page (try the <a wicket:id="filesLesson">file upload lesson</a>),
+            Wicket stores the requested URL and redirects to the sign-in page. After a successful sign-in,
+            <code>continueToOriginalDestination()</code> sends the user back there. If there is no stored URL it does
+            nothing, and the next line decides where to go:</p>
+        <pre class="code"><code>if (SchoolSession.get().signIn(username, password)) {
+    continueToOriginalDestination();          // back to the protected page, if any
+    setResponsePage(MemberDashboardPage.class);
+} else {
+    error(getString("login.failed"));
+}</code></pre>
+        <p>This site's <code>LoginPage</code> does one more thing: it calls <code>session.replaceSession()</code> after a
+            successful sign-in, so the user gets a new session id (protection against <em>session fixation</em>).
+            Because the stored URL lives in the old session, the page reads it with
+            <code>RestartResponseAtInterceptPageException.getOriginalUrl()</code> before replacing the session, and
+            redirects to it itself. Open the source of <code>LoginPage.java</code> below to see it.</p>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">5</span> Storing passwords safely</h2>
+        <p>Passwords are never stored - only a salted hash produced by <code>PasswordHasher</code> with
+            PBKDF2-HMAC-SHA256 (600,000 iterations, a random 16-byte salt per password). The iteration count is part of
+            the stored value, so it can be raised later without invalidating existing accounts. Comparisons use
+            <code>MessageDigest.isEqual()</code>, which takes the same time whether or not the bytes match.</p>
+        <pre class="code"><code>pbkdf2-sha256$600000$q0d3...salt...$Xh7p...hash...</code></pre>
+        <div class="callout callout-security">
+            <ul class="mb-0">
+                <li>The login error never says whether the username or the password was wrong.</li>
+                <li>Unknown usernames take as long to reject as wrong passwords, so response times reveal nothing.</li>
+                <li>The login form is a <code>StatelessForm</code>: viewing the page creates no session.</li>
+                <li>Signing in replaces the session id (<code>replaceSession()</code>), defeating session fixation.</li>
+                <li>Signing out calls <code>session.invalidate()</code>, which destroys the HTTP session.</li>
+                <li>In production, always serve login pages over HTTPS.</li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="lesson-section">
+        <h2><span class="step">6</span> Registration</h2>
+        <p>The <code>RegisterPage</code> combines everything from the forms lesson: built-in validators, a custom
+            <code>UniqueUsernameValidator</code> that asks the database, and <code>EqualPasswordInputValidator</code> to
+            compare the two password fields. After creating the account it signs the new user in directly.</p>
+    </section>
+
+</wicket:extend>
+</body>
+</html>
